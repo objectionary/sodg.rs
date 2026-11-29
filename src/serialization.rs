@@ -47,9 +47,10 @@ impl<const N: usize> Sodg<N> {
         let bytes =
             fs::read(path).with_context(|| format!("Can't read from {}", path.display()))?;
         let size = bytes.len();
-        let (sodg, used): (Self, usize) =
+        let (mut sodg, used): (Self, usize) =
             bincode::serde::decode_from_slice(&bytes, bincode::config::legacy())
                 .with_context(|| format!("Can't deserialize from {}", path.display()))?;
+        sodg.top = sodg.keys().into_iter().max().map_or(0, |c| c + 1);
         if used != size {
             anyhow::bail!(
                 "Unexpected {} trailing bytes in {}",

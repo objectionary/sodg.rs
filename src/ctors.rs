@@ -26,6 +26,7 @@ impl<const N: usize> Sodg<N> {
                 },
             ),
             next_c: 0,
+            top: 0,
         }
     }
 }

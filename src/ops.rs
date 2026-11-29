@@ -239,6 +239,9 @@ impl<const N: usize> Sodg<N> {
     /// Make the cell `c` alive, if it is not alive yet.
     pub(crate) fn make(&mut self, c: usize) {
         self.cells.get_mut(c).unwrap().made = true;
+        if c >= self.top {
+            self.top = c + 1;
+        }
     }
 
     /// Make an edge from the cell `c1` to the cell `c2` and put

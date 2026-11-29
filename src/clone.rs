@@ -9,6 +9,7 @@ impl<const N: usize> Clone for Sodg<N> {
         Self {
             cells: self.cells.clone(),
             next_c: self.next_c,
+            top: self.top,
         }
     }
 }

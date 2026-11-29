@@ -5,9 +5,10 @@
 //! which we call Surging Object `DiGraph` (SODG), because it expects
 //! modifications coming from a user (through [`Sodg::formation`],
 //! [`Sodg::dispatch`], [`Sodg::application`], [`Sodg::termination`],
-//! [`Sodg::put`], [`Sodg::delta`], and [`Sodg::lambda`]). Cells are never deleted:
-//! once made, a cell stays in the graph, and reading its Δ-asset
-//! with [`Sodg::data`] doesn't change anything.
+//! [`Sodg::put`], [`Sodg::delta`], and [`Sodg::lambda`]). A cell, once made,
+//! stays in the graph until [`Sodg::shrink`] drops it, together with all
+//! cells after it, and reading its Δ-asset with [`Sodg::data`] doesn't
+//! change anything.
 //!
 //! Every cell stands for a 𝜑-expression and has a [`Kind`]:
 //!
@@ -69,6 +70,7 @@ mod next;
 mod ops;
 mod script;
 mod serialization;
+mod shrink;
 mod slice;
 mod xml;
 
@@ -192,6 +194,13 @@ pub struct Sodg<const N: usize> {
     /// This is the next ID of a cell to be returned by the [`Sodg::next_id`]
     /// function.
     next_c: usize,
+    /// One more than the largest ID of a made cell, or zero, if no cell
+    /// is made, so that [`Sodg::shrink`] knows where to stop.
+    ///
+    /// It is not saved, since [`Sodg::load`] finds it again, and the
+    /// format of saved graphs stays the same.
+    #[serde(skip)]
+    top: usize,
 }
 
 #[derive(Serialize, Deserialize, Clone)]
