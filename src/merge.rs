@@ -121,8 +121,7 @@ impl<const N: usize> Sodg<N> {
                 t
             } else {
                 // Create new node, bind, and continue
-                let id = self.next_id();
-                self.make(id);
+                let id = self.make();
                 self.link(left, id, *a);
                 id
             };
@@ -180,7 +179,7 @@ mod tests {
     fn rejects_missing_left_with_empty_right() {
         let mut g: Sodg<16> = Sodg::empty(256);
         let mut extra: Sodg<16> = Sodg::empty(256);
-        extra.formation(0, &[]);
+        extra.formation(&[]);
         assert!(g.merge(&extra, 0, 0).is_err());
     }
 
@@ -188,7 +187,7 @@ mod tests {
     fn rejects_missing_left_with_data_in_right() {
         let mut g: Sodg<16> = Sodg::empty(256);
         let mut extra: Sodg<16> = Sodg::empty(256);
-        extra.formation(0, &[]);
+        extra.formation(&[]);
         extra.delta(0, &Hex::from(42));
         assert!(g.merge(&extra, 0, 0).is_err());
     }
@@ -196,12 +195,12 @@ mod tests {
     #[test]
     fn merges_two_graphs() {
         let mut g: Sodg<16> = Sodg::empty(256);
-        g.formation(0, &[]);
-        g.formation(1, &[]);
+        g.formation(&[]);
+        g.formation(&[]);
         g.put(0, Label::from_str("foo").unwrap(), 1);
         let mut extra = Sodg::empty(256);
-        extra.formation(0, &[]);
-        extra.formation(1, &[]);
+        extra.formation(&[]);
+        extra.formation(&[]);
         extra.put(0, Label::from_str("bar").unwrap(), 1);
         g.merge(&extra, 0, 0).unwrap();
         assert_eq!(3, g.len());
@@ -212,22 +211,22 @@ mod tests {
     #[test]
     fn merges_two_non_trees() {
         let mut g: Sodg<16> = Sodg::empty(256);
-        g.formation(0, &[]);
+        g.formation(&[]);
         let mut extra = Sodg::empty(256);
-        extra.formation(0, &[]);
-        extra.formation(42, &[]);
-        extra.formation(2, &[]);
-        extra.formation(13, &[]);
+        extra.formation(&[]);
+        extra.formation(&[]);
+        extra.formation(&[]);
+        extra.formation(&[]);
         let r = g.merge(&extra, 0, 0);
         assert!(r.is_err());
         let msg = r.err().unwrap().to_string();
-        assert!(msg.contains("c2, c13, c42"), "{}", msg);
+        assert!(msg.contains("c1, c2, c3"), "{}", msg);
     }
 
     #[test]
     fn reports_missing_cell() {
         let mut g: Sodg<16> = Sodg::empty(256);
-        g.formation(0, &[]);
+        g.formation(&[]);
         let mut extra = Sodg::empty(2);
         let missing = 1;
         extra.cells.remove(missing);
@@ -240,20 +239,20 @@ mod tests {
     #[test]
     fn merges_a_loop() {
         let mut g: Sodg<16> = Sodg::empty(256);
-        g.formation(0, &[]);
-        g.formation(1, &[]);
+        g.formation(&[]);
+        g.formation(&[]);
         g.put(0, Label::from_str("a").unwrap(), 1);
-        g.formation(2, &[]);
+        g.formation(&[]);
         g.put(1, Label::from_str("b").unwrap(), 2);
         let mut extra = Sodg::empty(256);
-        extra.formation(0, &[]);
-        extra.formation(4, &[]);
-        extra.put(0, Label::from_str("c").unwrap(), 4);
-        extra.formation(3, &[]);
-        extra.put(0, Label::from_str("a").unwrap(), 3);
-        extra.put(4, Label::from_str("d").unwrap(), 3);
-        extra.formation(5, &[]);
-        extra.put(3, Label::from_str("e").unwrap(), 5);
+        extra.formation(&[]);
+        extra.formation(&[]);
+        extra.put(0, Label::from_str("c").unwrap(), 1);
+        extra.formation(&[]);
+        extra.put(0, Label::from_str("a").unwrap(), 2);
+        extra.put(1, Label::from_str("d").unwrap(), 2);
+        extra.formation(&[]);
+        extra.put(2, Label::from_str("e").unwrap(), 3);
         g.merge(&extra, 0, 0).unwrap();
         assert_eq!(5, g.len());
         assert_eq!(1, g.kid(0, Label::from_str("a").unwrap()).unwrap());
@@ -266,35 +265,35 @@ mod tests {
     #[test]
     fn avoids_simple_duplicates() {
         let mut g: Sodg<16> = Sodg::empty(256);
-        g.formation(0, &[]);
-        g.formation(5, &[]);
-        g.put(0, Label::from_str("foo").unwrap(), 5);
+        g.formation(&[]);
+        g.formation(&[]);
+        g.put(0, Label::from_str("foo").unwrap(), 1);
         let mut extra = Sodg::empty(256);
-        extra.formation(0, &[]);
-        extra.formation(1, &[]);
+        extra.formation(&[]);
+        extra.formation(&[]);
         extra.put(0, Label::from_str("foo").unwrap(), 1);
-        extra.formation(2, &[]);
+        extra.formation(&[]);
         extra.put(1, Label::from_str("bar").unwrap(), 2);
         g.merge(&extra, 0, 0).unwrap();
         assert_eq!(3, g.len());
-        assert_eq!(5, g.kid(0, Label::from_str("foo").unwrap()).unwrap());
-        assert_eq!(1, g.kid(5, Label::from_str("bar").unwrap()).unwrap());
+        assert_eq!(1, g.kid(0, Label::from_str("foo").unwrap()).unwrap());
+        assert_eq!(2, g.kid(1, Label::from_str("bar").unwrap()).unwrap());
     }
 
     #[test]
     fn keeps_existing_cells_intact() {
         let mut g: Sodg<16> = Sodg::empty(256);
-        g.formation(0, &[]);
-        g.formation(1, &[]);
+        g.formation(&[]);
+        g.formation(&[]);
         g.put(0, Label::from_str("foo").unwrap(), 1);
-        g.formation(2, &[]);
+        g.formation(&[]);
         g.put(1, Label::from_str("bar").unwrap(), 2);
-        g.formation(3, &[]);
+        g.formation(&[]);
         g.put(2, Label::from_str("zzz").unwrap(), 3);
         let mut extra = Sodg::empty(256);
-        extra.formation(0, &[]);
-        extra.formation(5, &[]);
-        extra.put(0, Label::from_str("foo").unwrap(), 5);
+        extra.formation(&[]);
+        extra.formation(&[]);
+        extra.put(0, Label::from_str("foo").unwrap(), 1);
         g.merge(&extra, 0, 0).unwrap();
         assert_eq!(4, g.len());
         assert_eq!(1, g.kid(0, Label::from_str("foo").unwrap()).unwrap());
@@ -305,38 +304,38 @@ mod tests {
     #[test]
     fn merges_singletons() {
         let mut g: Sodg<16> = Sodg::empty(256);
-        g.formation(13, &[]);
+        g.formation(&[]);
         let mut extra = Sodg::empty(256);
-        extra.formation(13, &[]);
-        g.merge(&extra, 13, 13).unwrap();
+        extra.formation(&[]);
+        g.merge(&extra, 0, 0).unwrap();
         assert_eq!(1, g.len());
     }
 
     #[test]
     fn merges_simple_loop() {
         let mut g: Sodg<16> = Sodg::empty(256);
-        g.formation(1, &[]);
-        g.formation(2, &[]);
-        g.put(1, Label::from_str("foo").unwrap(), 2);
-        g.put(2, Label::from_str("bar").unwrap(), 1);
+        g.formation(&[]);
+        g.formation(&[]);
+        g.put(0, Label::from_str("foo").unwrap(), 1);
+        g.put(1, Label::from_str("bar").unwrap(), 0);
         let extra = g.clone();
-        g.merge(&extra, 1, 1).unwrap();
+        g.merge(&extra, 0, 0).unwrap();
         assert_eq!(extra.len(), g.len());
     }
 
     #[test]
     fn merges_large_loop() {
         let mut g: Sodg<16> = Sodg::empty(256);
-        g.formation(1, &[]);
-        g.formation(2, &[]);
-        g.formation(3, &[]);
-        g.formation(4, &[]);
-        g.put(1, Label::from_str("a").unwrap(), 2);
-        g.put(2, Label::from_str("b").unwrap(), 3);
-        g.put(3, Label::from_str("c").unwrap(), 4);
-        g.put(4, Label::from_str("d").unwrap(), 1);
+        g.formation(&[]);
+        g.formation(&[]);
+        g.formation(&[]);
+        g.formation(&[]);
+        g.put(0, Label::from_str("a").unwrap(), 1);
+        g.put(1, Label::from_str("b").unwrap(), 2);
+        g.put(2, Label::from_str("c").unwrap(), 3);
+        g.put(3, Label::from_str("d").unwrap(), 0);
         let extra = g.clone();
-        g.merge(&extra, 1, 1).unwrap();
+        g.merge(&extra, 0, 0).unwrap();
         assert_eq!(extra.len(), g.len());
     }
 
@@ -346,27 +345,27 @@ mod tests {
     #[test]
     fn merges_data() {
         let mut g: Sodg<16> = Sodg::empty(256);
-        g.formation(1, &[]);
+        g.formation(&[]);
         let mut extra = Sodg::empty(256);
-        extra.formation(1, &[]);
-        extra.delta(1, &Hex::from(42_i64));
-        g.merge(&extra, 1, 1).unwrap();
-        assert_eq!(42, g.data(1).unwrap().to_i64().unwrap());
+        extra.formation(&[]);
+        extra.delta(0, &Hex::from(42_i64));
+        g.merge(&extra, 0, 0).unwrap();
+        assert_eq!(42, g.data(0).unwrap().to_i64().unwrap());
     }
 
     #[test]
     fn understands_same_name_kids() {
         let mut g: Sodg<16> = Sodg::empty(256);
-        g.formation(0, &[]);
-        g.formation(1, &[]);
+        g.formation(&[]);
+        g.formation(&[]);
         g.put(0, Label::from_str("a").unwrap(), 1);
-        g.formation(2, &[]);
+        g.formation(&[]);
         g.put(1, Label::from_str("x").unwrap(), 2);
         let mut extra = Sodg::empty(256);
-        extra.formation(0, &[]);
-        extra.formation(1, &[]);
+        extra.formation(&[]);
+        extra.formation(&[]);
         extra.put(0, Label::from_str("b").unwrap(), 1);
-        extra.formation(2, &[]);
+        extra.formation(&[]);
         extra.put(1, Label::from_str("x").unwrap(), 2);
         g.merge(&extra, 0, 0).unwrap();
         assert_eq!(5, g.len());
@@ -377,45 +376,45 @@ mod tests {
     #[test]
     fn merges_into_empty_graph() {
         let mut g: Sodg<16> = Sodg::empty(256);
-        g.formation(1, &[]);
+        g.formation(&[]);
         let mut extra = Sodg::empty(256);
-        extra.formation(1, &[]);
-        extra.formation(2, &[]);
-        extra.formation(3, &[]);
-        extra.put(1, Label::from_str("a").unwrap(), 2);
-        extra.put(2, Label::from_str("b").unwrap(), 3);
-        extra.put(3, Label::from_str("c").unwrap(), 1);
-        g.merge(&extra, 1, 1).unwrap();
+        extra.formation(&[]);
+        extra.formation(&[]);
+        extra.formation(&[]);
+        extra.put(0, Label::from_str("a").unwrap(), 1);
+        extra.put(1, Label::from_str("b").unwrap(), 2);
+        extra.put(2, Label::from_str("c").unwrap(), 0);
+        g.merge(&extra, 0, 0).unwrap();
         assert_eq!(3, g.len());
-        assert_eq!(0, g.kid(1, Label::from_str("a").unwrap()).unwrap());
+        assert_eq!(1, g.kid(0, Label::from_str("a").unwrap()).unwrap());
     }
 
     #[test]
     fn mixed_injection() {
         let mut g: Sodg<16> = Sodg::empty(256);
-        g.formation(4, &[]);
+        g.formation(&[]);
         let mut extra = Sodg::empty(256);
-        extra.formation(4, &[]);
-        extra.delta(4, &Hex::from(4));
-        extra.formation(5, &[]);
-        extra.delta(5, &Hex::from(5));
-        extra.put(4, Label::from_str("b").unwrap(), 5);
-        g.merge(&extra, 4, 4).unwrap();
+        extra.formation(&[]);
+        extra.delta(0, &Hex::from(4));
+        extra.formation(&[]);
+        extra.delta(1, &Hex::from(5));
+        extra.put(0, Label::from_str("b").unwrap(), 1);
+        g.merge(&extra, 0, 0).unwrap();
         assert_eq!(2, g.len());
     }
 
     #[test]
     fn zero_to_zero() {
         let mut g: Sodg<16> = Sodg::empty(256);
-        g.formation(0, &[]);
-        g.formation(1, &[]);
+        g.formation(&[]);
+        g.formation(&[]);
         g.put(0, Label::from_str("a").unwrap(), 1);
         g.put(1, Label::from_str("back").unwrap(), 0);
-        g.formation(2, &[]);
+        g.formation(&[]);
         g.put(0, Label::from_str("b").unwrap(), 2);
         let mut extra = Sodg::empty(256);
-        extra.formation(0, &[]);
-        extra.formation(1, &[]);
+        extra.formation(&[]);
+        extra.formation(&[]);
         extra.put(0, Label::from_str("c").unwrap(), 1);
         extra.put(1, Label::from_str("back").unwrap(), 0);
         g.merge(&extra, 0, 0).unwrap();
@@ -425,14 +424,14 @@ mod tests {
     #[test]
     fn finds_siblings() {
         let mut g: Sodg<16> = Sodg::empty(256);
-        g.formation(0, &[]);
-        g.formation(1, &[]);
+        g.formation(&[]);
+        g.formation(&[]);
         g.put(0, Label::from_str("a").unwrap(), 1);
-        g.formation(2, &[]);
+        g.formation(&[]);
         g.put(0, Label::from_str("b").unwrap(), 2);
         let mut extra = Sodg::empty(256);
-        extra.formation(0, &[]);
-        extra.formation(1, &[]);
+        extra.formation(&[]);
+        extra.formation(&[]);
         extra.put(0, Label::from_str("b").unwrap(), 1);
         g.merge(&extra, 0, 0).unwrap();
         assert_eq!(3, g.len());
@@ -441,12 +440,12 @@ mod tests {
     #[test]
     fn merges_kinds_and_lambdas() {
         let mut g: Sodg<16> = Sodg::empty(256);
-        g.formation(0, &[]);
+        g.formation(&[]);
         let mut extra = Sodg::empty(256);
         let x = Label::from_str("x").unwrap();
-        extra.formation(0, &[x]);
+        extra.formation(&[x]);
         extra.lambda(0, "L_foo");
-        extra.dispatch(1, 0, x);
+        extra.dispatch(0, x);
         extra.put(0, x, 1);
         g.merge(&extra, 0, 0).unwrap();
         assert_eq!(&[x], g.attrs(0));
@@ -463,17 +462,17 @@ mod tests {
     fn two_big_graphs() {
         let mut g: Sodg<16> = Sodg::empty(256);
         Script::from_str(
-            "F 0 foo alpha
-            F 1 back
-            F 2
-            P 0 foo 1
-            P 0 alpha 1
-            P 1 back 0",
+            "F η0 foo alpha
+            F η1 back
+            F η2
+            P η0 foo η1
+            P η0 alpha η1
+            P η1 back η0",
         )
         .deploy_to(&mut g)
         .unwrap();
         let mut extra = Sodg::empty(256);
-        Script::from_str("F 0 bar\nF 1 back\nP 0 bar 1\nP 1 back 0")
+        Script::from_str("F η0 bar\nF η1 back\nP η0 bar η1\nP η1 back η0")
             .deploy_to(&mut extra)
             .unwrap();
         g.merge(&extra, 0, 0).unwrap();

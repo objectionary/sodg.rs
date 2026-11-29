@@ -6,7 +6,7 @@ use crate::{Kind, Sodg};
 impl<const N: usize> Sodg<N> {
     /// Drop the cell `c` and all cells after it, as if they were never
     /// made: their kinds, attributes, Δ- and λ-assets, and edges are gone,
-    /// and their IDs may be used for new cells.
+    /// and the next cell made gets the ID `c` again.
     ///
     /// The cells before `c` stay as they are, together with their edges,
     /// even with those pointing to the dropped cells, so it is up to
@@ -15,15 +15,16 @@ impl<const N: usize> Sodg<N> {
     /// ```
     /// use sodg::{Kind, Label, Sodg};
     /// let mut g: Sodg<16> = Sodg::empty(256);
-    /// g.formation(0, &[Label::Alpha(0)]);
-    /// g.formation(1, &[]);
-    /// g.put(1, Label::Alpha(0), 0);
-    /// g.shrink(1);
+    /// let a = g.formation(&[Label::Alpha(0)]);
+    /// let b = g.formation(&[]);
+    /// g.put(b, Label::Alpha(0), a);
+    /// g.shrink(b);
     /// assert_eq!(1, g.len());
-    /// assert_eq!(Kind::Void, g.kind(1));
+    /// assert_eq!(Kind::Void, g.kind(b));
+    /// assert_eq!(b, g.formation(&[]));
     /// ```
     pub fn shrink(&mut self, c: usize) {
-        for v in c..self.top {
+        for v in c..self.next_c {
             if let Some(cell) = self.cells.get_mut(v) {
                 if !cell.made {
                     continue;
@@ -36,8 +37,8 @@ impl<const N: usize> Sodg<N> {
                 cell.edges.clear();
             }
         }
-        if c < self.top {
-            self.top = c;
+        if c < self.next_c {
+            self.next_c = c;
         }
     }
 }
@@ -53,54 +54,51 @@ mod tests {
     #[test]
     fn drops_cells_after_the_given_one() {
         let mut g: Sodg<16> = Sodg::empty(256);
-        for c in 0..5 {
-            g.formation(c, &[]);
-        }
-        g.shrink(2);
-        assert_eq!(vec![0, 1], g.keys());
-        assert_eq!(Kind::Void, g.kind(4));
+        let cells: Vec<usize> = (0..5).map(|_| g.formation(&[])).collect();
+        g.shrink(cells[2]);
+        assert_eq!(vec![cells[0], cells[1]], g.keys());
+        assert_eq!(Kind::Void, g.kind(cells[4]));
     }
 
     #[test]
     fn keeps_cells_before_the_given_one() {
         let mut g: Sodg<16> = Sodg::empty(256);
         let x = Label::from_str("x").unwrap();
-        g.formation(0, &[x]);
-        g.formation(1, &[]);
-        g.put(0, x, 1);
-        g.delta(0, &Hex::from(42_i64));
-        g.formation(2, &[]);
-        g.shrink(2);
-        assert_eq!(Some(1), g.kid(0, x));
-        assert_eq!(42, g.data(0).unwrap().to_i64().unwrap());
-        assert_eq!(Kind::Formation, g.kind(1));
+        let parent = g.formation(&[x]);
+        let kid = g.formation(&[]);
+        g.put(parent, x, kid);
+        g.delta(parent, &Hex::from(42_i64));
+        let last = g.formation(&[]);
+        g.shrink(last);
+        assert_eq!(Some(kid), g.kid(parent, x));
+        assert_eq!(42, g.data(parent).unwrap().to_i64().unwrap());
+        assert_eq!(Kind::Formation, g.kind(kid));
     }
 
     #[test]
     fn makes_a_dropped_cell_again_from_scratch() {
         let mut g: Sodg<16> = Sodg::empty(256);
         let x = Label::from_str("x").unwrap();
-        g.formation(0, &[]);
-        g.formation(1, &[x]);
-        g.put(1, x, 0);
-        g.delta(1, &Hex::from(42_i64));
-        g.lambda(1, "L_foo");
-        g.shrink(1);
-        g.formation(1, &[]);
-        assert_eq!(0, g.kids(1).count());
-        assert_eq!(g.attrs(1), []);
-        assert_eq!(None, g.data(1));
-        assert_eq!(None, g.atom(1));
+        let a = g.formation(&[]);
+        let b = g.formation(&[x]);
+        g.put(b, x, a);
+        g.delta(b, &Hex::from(42_i64));
+        g.lambda(b, "L_foo");
+        g.shrink(b);
+        assert_eq!(b, g.formation(&[]));
+        assert_eq!(0, g.kids(b).count());
+        assert_eq!(g.attrs(b), []);
+        assert_eq!(None, g.data(b));
+        assert_eq!(None, g.atom(b));
     }
 
     #[test]
     fn ignores_ids_after_all_cells() {
         let mut g: Sodg<16> = Sodg::empty(256);
-        g.formation(0, &[]);
+        let a = g.formation(&[]);
         g.shrink(100);
-        g.formation(7, &[]);
-        g.shrink(7);
-        assert_eq!(vec![0], g.keys());
+        assert_eq!(vec![a], g.keys());
+        assert_eq!(a + 1, g.formation(&[]));
     }
 
     #[test]
@@ -108,12 +106,13 @@ mod tests {
         let tmp = TempDir::new().unwrap();
         let file = tmp.path().join("foo.sodg");
         let mut g: Sodg<16> = Sodg::empty(256);
-        g.formation(0, &[]);
-        g.formation(1, &[]);
-        g.formation(2, &[]);
+        let a = g.formation(&[]);
+        let b = g.formation(&[]);
+        g.formation(&[]);
         g.save(file.as_path()).unwrap();
         let mut after = Sodg::<16>::load(file.as_path()).unwrap();
-        after.shrink(1);
-        assert_eq!(vec![0], after.keys());
+        after.shrink(b);
+        assert_eq!(vec![a], after.keys());
+        assert_eq!(b, after.formation(&[]));
     }
 }

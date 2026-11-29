@@ -65,9 +65,9 @@ mod tests {
     #[test]
     fn inspects_simple_object() {
         let mut g: Sodg<16> = Sodg::empty(256);
-        g.formation(0, &[]);
+        g.formation(&[]);
         g.delta(0, &Hex::from_str_bytes("hello"));
-        g.formation(1, &[]);
+        g.formation(&[]);
         let txt = g.inspect(0).unwrap();
         g.put(0, Label::Alpha(0), 1);
         assert_ne!(String::new(), txt);
@@ -76,8 +76,8 @@ mod tests {
     #[test]
     fn inspect_errors_if_child_cell_missing() {
         let mut g: Sodg<16> = Sodg::empty(256);
-        g.formation(0, &[]);
-        g.formation(1, &[]);
+        g.formation(&[]);
+        g.formation(&[]);
         g.put(0, Label::Alpha(0), 1);
         g.cells.remove(1);
         let result = g.inspect(0);

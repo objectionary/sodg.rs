@@ -35,8 +35,8 @@ impl<const N: usize> Sodg<N> {
     /// use sodg::{Label, Sodg};
     ///
     /// let mut g: Sodg<16> = Sodg::empty(256);
-    /// g.formation(0, &[]);
-    /// g.formation(1, &[]);
+    /// g.formation(&[]);
+    /// g.formation(&[]);
     /// g.put(0, Label::from_str("foo").unwrap(), 1);
     /// let found = g
     ///     .find_with_closure(0, "foo", |_v, _a| Ok(String::new()))
@@ -142,58 +142,58 @@ mod tests {
     #[test]
     fn finds_cell_via_resolver() {
         let mut g: Sodg<16> = Sodg::empty(256);
-        g.formation(1, &[]);
-        g.formation(2, &[]);
-        g.formation(3, &[]);
-        g.put(1, Label::from_str("first").unwrap(), 2);
-        g.put(2, Label::from_str("alt").unwrap(), 3);
+        g.formation(&[]);
+        g.formation(&[]);
+        g.formation(&[]);
+        g.put(0, Label::from_str("first").unwrap(), 1);
+        g.put(1, Label::from_str("alt").unwrap(), 2);
         let found = g
-            .find_with_closure(1, "first.second", |v, a| {
-                if v == 2 && a == "second" {
+            .find_with_closure(0, "first.second", |v, a| {
+                if v == 1 && a == "second" {
                     Ok("alt".to_string())
                 } else {
                     Ok(String::new())
                 }
             })
             .unwrap();
-        assert_eq!(3, found);
+        assert_eq!(2, found);
     }
 
     #[test]
     fn returns_start_for_empty_locator() {
         let mut g: Sodg<16> = Sodg::empty(256);
-        g.formation(5, &[]);
+        g.formation(&[]);
         let found = g
-            .find_with_closure(5, "", |_v, _a| Ok(String::new()))
+            .find_with_closure(0, "", |_v, _a| Ok(String::new()))
             .unwrap();
-        assert_eq!(5, found);
+        assert_eq!(0, found);
     }
 
     #[test]
     fn redirects_through_sub_locator() {
         let mut g: Sodg<16> = Sodg::empty(256);
-        g.formation(1, &[]);
-        g.formation(2, &[]);
-        g.put(1, Label::from_str("xyz").unwrap(), 2);
-        g.formation(3, &[]);
-        g.put(2, Label::from_str("x").unwrap(), 3);
+        g.formation(&[]);
+        g.formation(&[]);
+        g.put(0, Label::from_str("xyz").unwrap(), 1);
+        g.formation(&[]);
+        g.put(1, Label::from_str("x").unwrap(), 2);
         let found = g
-            .find_with_closure(1, "a.x", |v, a| {
-                if v == 1 && a == "a" {
+            .find_with_closure(0, "a.x", |v, a| {
+                if v == 0 && a == "a" {
                     Ok("xyz".to_string())
                 } else {
                     Ok(String::new())
                 }
             })
             .unwrap();
-        assert_eq!(3, found);
+        assert_eq!(2, found);
     }
 
     #[test]
     fn jumps_to_absolute_cell() {
         let mut g: Sodg<16> = Sodg::empty(256);
-        g.formation(0, &[]);
-        g.formation(1, &[]);
+        g.formation(&[]);
+        g.formation(&[]);
         g.put(0, Label::from_str("foo").unwrap(), 1);
         let found = g
             .find_with_closure(0, "bar", |_v, _a| Ok("ν1".to_string()))
@@ -204,7 +204,7 @@ mod tests {
     #[test]
     fn propagates_resolver_error() {
         let mut g: Sodg<16> = Sodg::empty(256);
-        g.formation(0, &[]);
+        g.formation(&[]);
         let result = g.find_with_closure(0, "bar", |_v, _a| anyhow::bail!("no alternative"));
         assert!(result.is_err());
         let err = result.err().unwrap();
@@ -217,7 +217,7 @@ mod tests {
     #[test]
     fn guards_against_recursion_overflow() {
         let mut g: Sodg<16> = Sodg::empty(256);
-        g.formation(0, &[]);
+        g.formation(&[]);
         let result = g.find_with_closure(0, "foo", |_v, _a| Ok("foo".to_string()));
         assert!(result.is_err());
         let err = result.err().unwrap();
@@ -240,7 +240,7 @@ mod tests {
     #[test]
     fn errors_when_absolute_segment_is_not_numeric() {
         let mut g: Sodg<16> = Sodg::empty(256);
-        g.formation(0, &[]);
+        g.formation(&[]);
         let result = g.find_with_closure(0, "νabc", |_v, _a| Ok(String::new()));
         assert!(result.is_err());
         let err = result.err().unwrap();
@@ -251,7 +251,7 @@ mod tests {
     #[test]
     fn errors_when_absolute_jump_targets_missing_cell() {
         let mut g: Sodg<16> = Sodg::empty(256);
-        g.formation(0, &[]);
+        g.formation(&[]);
         let result = g.find_with_closure(0, "ν9", |_v, _a| Ok(String::new()));
         assert!(result.is_err());
         let err = result.err().unwrap();
@@ -262,7 +262,7 @@ mod tests {
     #[test]
     fn errors_when_label_segment_is_too_long() {
         let mut g: Sodg<16> = Sodg::empty(256);
-        g.formation(0, &[]);
+        g.formation(&[]);
         let too_long = "abcdefghijklmnopqrstuvwxyz0123456";
         let result = g.find_with_closure(0, too_long, |_v, _a| Ok(String::new()));
         assert!(result.is_err());

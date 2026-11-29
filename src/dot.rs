@@ -15,9 +15,9 @@ impl<const N: usize> Sodg<N> {
     /// use sodg::{Hex, Label};
     /// use sodg::Sodg;
     /// let mut g : Sodg<16> = Sodg::empty(256);
-    /// g.formation(0, &[]);
+    /// g.formation(&[]);
     /// g.delta(0, &Hex::from_str_bytes("hello"));
-    /// g.formation(1, &[]);
+    /// g.formation(&[]);
     /// g.put(0, Label::from_str("foo").unwrap(), 1);
     /// g.put(0, Label::from_str("bar").unwrap(), 1);
     /// let dot = g.to_dot();
@@ -94,9 +94,9 @@ use crate::Hex;
 #[test]
 fn simple_graph_to_dot() {
     let mut g: Sodg<16> = Sodg::empty(256);
-    g.formation(0, &[]);
+    g.formation(&[]);
     g.delta(0, &Hex::from_str_bytes("hello"));
-    g.formation(1, &[]);
+    g.formation(&[]);
     g.put(0, Label::Alpha(0), 1);
     let dot = g.to_dot();
     assert!(dot.contains("shape=circle,label=\"c0\""));
@@ -106,8 +106,8 @@ fn simple_graph_to_dot() {
 fn escapes_quotes_in_edge_labels() {
     use std::str::FromStr;
     let mut g: Sodg<16> = Sodg::empty(256);
-    g.formation(0, &[]);
-    g.formation(1, &[]);
+    g.formation(&[]);
+    g.formation(&[]);
     g.put(0, Label::from_str("a\"b").unwrap(), 1);
     let dot = g.to_dot();
     assert!(dot.contains("[label=\"a\\\"b\"]"), "{dot}");
@@ -116,14 +116,14 @@ fn escapes_quotes_in_edge_labels() {
 #[test]
 fn keeps_read_cells_in_dot() {
     let mut g: Sodg<16> = Sodg::empty(256);
-    g.formation(1, &[]);
-    g.formation(2, &[]);
-    g.put(1, Label::Alpha(0), 2);
-    g.delta(2, &Hex::from_str_bytes("hello"));
-    assert!(g.data(2).is_some());
+    g.formation(&[]);
+    g.formation(&[]);
+    g.put(0, Label::Alpha(0), 1);
+    g.delta(1, &Hex::from_str_bytes("hello"));
+    assert!(g.data(1).is_some());
     assert_eq!(2, g.len());
     let dot = g.to_dot();
+    assert!(dot.contains("label=\"c0\""));
     assert!(dot.contains("label=\"c1\""));
-    assert!(dot.contains("label=\"c2\""));
-    assert!(!dot.contains("label=\"c0\""));
+    assert!(!dot.contains("label=\"c2\""));
 }

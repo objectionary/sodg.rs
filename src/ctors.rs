@@ -26,7 +26,6 @@ impl<const N: usize> Sodg<N> {
                 },
             ),
             next_c: 0,
-            top: 0,
         }
     }
 }
@@ -34,6 +33,6 @@ impl<const N: usize> Sodg<N> {
 #[test]
 fn makes_an_empty_sodg() {
     let mut g: Sodg<16> = Sodg::empty(256);
-    g.formation(0, &[]);
+    g.formation(&[]);
     assert_eq!(1, g.len());
 }

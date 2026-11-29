@@ -17,9 +17,9 @@ impl<const N: usize> Sodg<N> {
     /// use sodg::{Hex, Label};
     /// use sodg::Sodg;
     /// let mut g : Sodg<16> = Sodg::empty(256);
-    /// g.formation(0, &[]);
+    /// g.formation(&[]);
     /// g.delta(0, &Hex::from_str_bytes("hello"));
-    /// g.formation(1, &[]);
+    /// g.formation(&[]);
     /// g.put(0, Label::from_str("foo").unwrap(), 1);
     /// g.put(0, Label::from_str("bar").unwrap(), 1);
     /// let xml = g.to_xml().unwrap();
@@ -108,9 +108,9 @@ mod tests {
     #[test]
     fn prints_simple_graph() {
         let mut g: Sodg<16> = Sodg::empty(256);
-        g.formation(0, &[]);
+        g.formation(&[]);
         g.delta(0, &Hex::from_str_bytes("hello"));
-        g.formation(1, &[]);
+        g.formation(&[]);
         g.put(0, Label::from_str("foo").unwrap(), 1);
         let xml = g.to_xml().unwrap();
         let parser = sxd_document::parser::parse(xml.as_str()).unwrap();
@@ -133,9 +133,9 @@ mod tests {
     fn prints_kinds_and_lambda() {
         let mut g: Sodg<16> = Sodg::empty(256);
         let x = Label::from_str("x").unwrap();
-        g.formation(0, &[x]);
+        g.formation(&[x]);
         g.lambda(0, "L_foo");
-        g.dispatch(1, 0, x);
+        g.dispatch(0, x);
         let xml = g.to_xml().unwrap();
         let parser = sxd_document::parser::parse(xml.as_str()).unwrap();
         let doc = parser.as_document();
@@ -162,11 +162,11 @@ mod tests {
     #[test]
     fn keeps_read_cells_in_xml() {
         let mut g: Sodg<16> = Sodg::empty(256);
-        g.formation(1, &[]);
-        g.formation(2, &[]);
-        g.put(1, Label::Alpha(0), 2);
-        g.delta(2, &Hex::from_str_bytes("hello"));
-        assert!(g.data(2).is_some());
+        g.formation(&[]);
+        g.formation(&[]);
+        g.put(0, Label::Alpha(0), 1);
+        g.delta(1, &Hex::from_str_bytes("hello"));
+        assert!(g.data(1).is_some());
         assert_eq!(2, g.len());
         let xml = g.to_xml().unwrap();
         assert_eq!(2, xml.matches("<cell").count());
