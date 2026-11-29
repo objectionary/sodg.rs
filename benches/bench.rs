@@ -12,14 +12,14 @@
 /// `cargo bench -- bench_name`, for example `cargo bench -- formations`.
 use std::hint::black_box;
 
-use criterion::{BenchmarkId, Criterion, criterion_group, criterion_main};
+use criterion::{BatchSize, BenchmarkId, Criterion, criterion_group, criterion_main};
 
 use sodg::{Hex, Label, Sodg};
 
 fn setup_graph(n: usize) -> Sodg<16> {
     let mut graph = Sodg::<16>::empty(n);
-    for i in 0..n {
-        graph.formation(i, &[]);
+    for _ in 0..n {
+        graph.formation(&[]);
     }
     graph
 }
@@ -29,13 +29,16 @@ fn bench_formations(c: &mut Criterion) {
     let mut group = c.benchmark_group("formations");
     for &size in &sizes {
         group.bench_with_input(BenchmarkId::from_parameter(size), &size, |b, &size| {
-            let mut graph = black_box(Sodg::<16>::empty(black_box(size)));
-            b.iter(|| {
-                for i in 0..size {
-                    black_box(graph.formation(black_box(i), black_box(&[])));
-                }
-                black_box(&mut graph);
-            });
+            b.iter_batched(
+                || Sodg::<16>::empty(black_box(size)),
+                |mut graph| {
+                    for _ in 0..size {
+                        black_box(graph.formation(black_box(&[])));
+                    }
+                    graph
+                },
+                BatchSize::SmallInput,
+            );
         });
     }
     group.finish();

@@ -63,7 +63,7 @@ impl<const N: usize> Sodg<N> {
         }
         let mut ng = Self::empty(self.cells.capacity());
         for (v1, cell) in self.cells.iter().filter(|(c, _)| done.contains(c)) {
-            ng.make(v1);
+            ng.make_at(v1);
             if let Some(d) = &cell.data {
                 ng.delta(v1, d);
             }
@@ -73,7 +73,7 @@ impl<const N: usize> Sodg<N> {
             copy.lambda.clone_from(&cell.lambda);
             for (k, v2) in &cell.edges {
                 if done.contains(v2) {
-                    ng.make(*v2);
+                    ng.make_at(*v2);
                     ng.link(v1, *v2, *k);
                 }
             }
@@ -96,10 +96,10 @@ mod tests {
     #[test]
     fn makes_a_slice() {
         let mut g: Sodg<16> = Sodg::empty(256);
-        g.formation(0, &[]);
-        g.formation(1, &[]);
+        g.formation(&[]);
+        g.formation(&[]);
         g.put(0, Label::from_str("foo").unwrap(), 1);
-        g.formation(2, &[]);
+        g.formation(&[]);
         g.put(0, Label::from_str("bar").unwrap(), 2);
         assert_eq!(1, g.slice(1).unwrap().len());
         assert_eq!(1, g.slice(2).unwrap().len());
@@ -109,11 +109,11 @@ mod tests {
     fn keeps_kinds_in_slice() {
         let mut g: Sodg<16> = Sodg::empty(256);
         let x = Label::from_str("x").unwrap();
-        g.formation(0, &[x]);
+        g.formation(&[x]);
         g.lambda(0, "L_foo");
-        g.formation(1, &[]);
+        g.formation(&[]);
         g.put(0, x, 1);
-        g.dispatch(2, 0, x);
+        g.dispatch(0, x);
         let slice = g.slice(2).unwrap();
         assert_eq!(3, slice.len());
         assert_eq!(crate::Kind::Dispatch(x), slice.kind(2));
@@ -125,12 +125,12 @@ mod tests {
     fn keeps_data_in_slice() {
         let mut g: Sodg<16> = Sodg::empty(256);
         let x = Label::from_str("x").unwrap();
-        g.formation(0, &[]);
+        g.formation(&[]);
         g.delta(0, &crate::Hex::from(42_i64));
-        g.formation(1, &[]);
+        g.formation(&[]);
         g.delta(1, &crate::Hex::from(7_i64));
         g.put(0, x, 1);
-        g.formation(2, &[]);
+        g.formation(&[]);
         g.delta(2, &crate::Hex::from(9_i64));
         let slice = g.slice(0).unwrap();
         assert_eq!(2, slice.len());
@@ -141,10 +141,10 @@ mod tests {
     #[test]
     fn makes_a_partial_slice() {
         let mut g: Sodg<16> = Sodg::empty(256);
-        g.formation(0, &[]);
-        g.formation(1, &[]);
+        g.formation(&[]);
+        g.formation(&[]);
         g.put(0, Label::from_str("foo").unwrap(), 1);
-        g.formation(2, &[]);
+        g.formation(&[]);
         g.put(1, Label::from_str("bar").unwrap(), 2);
         let slice = g.slice_some(1, |_v, _to, _a| false).unwrap();
         assert_eq!(1, slice.len());
@@ -153,10 +153,10 @@ mod tests {
     #[test]
     fn skips_some_cells() {
         let mut g: Sodg<16> = Sodg::empty(256);
-        g.formation(0, &[]);
-        g.formation(1, &[]);
+        g.formation(&[]);
+        g.formation(&[]);
         g.put(0, Label::from_str("foo").unwrap(), 1);
-        g.formation(2, &[]);
+        g.formation(&[]);
         g.put(0, Label::from_str("+bar").unwrap(), 2);
         let slice = g
             .slice_some(0, |_, _, a| !a.to_string().starts_with('+'))

@@ -26,9 +26,11 @@ impl Script {
     /// - `Δ o data` calls [`Sodg::delta`], with data in `XX-XX-...` format,
     /// - `λ o name` calls [`Sodg::lambda`].
     ///
-    /// A cell may either be a non-negative integer, which is used as is,
-    /// or a name, like `c0`, which is replaced by a number from
-    /// [`Sodg::next_id`] when it is seen for the first time.
+    /// A cell is a name that starts with `η`, like `η0`, which must be defined by `F`,
+    /// `D`, `A`, or `T` before it is used anywhere else. When it is defined,
+    /// the name is bound to the ID of the new cell, returned by
+    /// [`Sodg::formation`], [`Sodg::dispatch`], [`Sodg::application`], or
+    /// [`Sodg::termination`]. A name can't be defined twice.
     /// Everything after `#` till the end of the line is a comment.
     ///
     /// For example:
@@ -39,7 +41,7 @@ impl Script {
     /// use sodg::Sodg;
     ///
     /// let mut s = Script::from_str(
-    ///   "F c0 foo\nF c1\nP c0 foo c1"
+    ///   "F η0 foo\nF η1\nP η0 foo η1"
     /// );
     /// let mut g : Sodg<16> = Sodg::empty(256);
     /// let total = s.deploy_to(&mut g).unwrap();
@@ -91,49 +93,53 @@ impl Script {
         match name {
             "F" => {
                 let (c, attrs) = args.split_first().context("Cell is expected")?;
-                let c = self.parse(c, g)?;
                 let attrs = attrs
                     .iter()
                     .map(|a| Self::parse_label(a))
                     .collect::<Result<Vec<Label>>>()?;
-                g.formation(c, &attrs);
+                self.fresh(c)?;
+                let v = g.formation(&attrs);
+                self.bind(c, v);
             }
             "D" => {
                 Self::arity(name, &args, 3)?;
-                let c = self.parse(args[0], g)?;
-                let base = self.parse(args[1], g)?;
+                let base = self.cell(args[1])?;
                 let attr = Self::parse_label(args[2])?;
-                g.dispatch(c, base, attr);
+                self.fresh(args[0])?;
+                let v = g.dispatch(base, attr);
+                self.bind(args[0], v);
             }
             "A" => {
                 Self::arity(name, &args, 4)?;
-                let c = self.parse(args[0], g)?;
-                let proto = self.parse(args[1], g)?;
+                let proto = self.cell(args[1])?;
                 let attr = Self::parse_label(args[2])?;
-                let arg = self.parse(args[3], g)?;
-                g.application(c, proto, attr, arg);
+                let arg = self.cell(args[3])?;
+                self.fresh(args[0])?;
+                let v = g.application(proto, attr, arg);
+                self.bind(args[0], v);
             }
             "T" => {
                 Self::arity(name, &args, 1)?;
-                let c = self.parse(args[0], g)?;
-                g.termination(c);
+                self.fresh(args[0])?;
+                let v = g.termination();
+                self.bind(args[0], v);
             }
             "P" => {
                 Self::arity(name, &args, 3)?;
-                let c = self.parse(args[0], g)?;
+                let c = self.cell(args[0])?;
                 let attr = Self::parse_label(args[1])?;
-                let kid = self.parse(args[2], g)?;
+                let kid = self.cell(args[2])?;
                 g.put(c, attr, kid);
             }
             "Δ" => {
                 Self::arity(name, &args, 2)?;
-                let c = self.parse(args[0], g)?;
+                let c = self.cell(args[0])?;
                 let d = Self::parse_data(args[1])?;
                 g.delta(c, &d);
             }
             "λ" => {
                 Self::arity(name, &args, 2)?;
-                let c = self.parse(args[0], g)?;
+                let c = self.cell(args[0])?;
                 g.lambda(c, args[1]);
             }
             other => {
@@ -199,25 +205,41 @@ impl Script {
         Ok(Hex::from_vec(bytes))
     }
 
-    /// Parse `42` into `42`, and a name, like `c0`, into the number
-    /// assigned to it when it was seen for the first time.
+    /// Make sure the cell `name` is not defined yet, since every
+    /// cell is defined only once, by `F`, `D`, `A`, or `T`.
     ///
     /// # Errors
     ///
-    /// If impossible to parse, an error will be returned.
-    fn parse<const N: usize>(&mut self, s: &str, g: &mut Sodg<N>) -> Result<usize> {
-        if s.is_empty() {
+    /// If the name is empty or already defined, an error will be returned.
+    fn fresh(&self, name: &str) -> Result<()> {
+        if name.is_empty() {
             bail!("Empty identifier");
         }
-        if s.chars().all(|c| c.is_ascii_digit()) {
-            return usize::from_str(s).with_context(|| format!("Parsing of '{s}' failed"));
+        if name.strip_prefix('η').is_none_or(str::is_empty) {
+            bail!("The name of the cell '{name}' must start with 'η', like 'η1'");
         }
-        if let Some(c) = self.vars.get(s) {
-            return Ok(*c);
+        if self.vars.contains_key(name) {
+            bail!("The cell '{name}' is already defined");
         }
-        let c = g.next_id();
-        self.vars.insert(s.to_string(), c);
-        Ok(c)
+        Ok(())
+    }
+
+    /// Remember that the cell `name` got the ID `c` in the graph.
+    fn bind(&mut self, name: &str, c: usize) {
+        self.vars.insert(name.to_string(), c);
+    }
+
+    /// Find the ID of the cell `name`, defined earlier by `F`, `D`,
+    /// `A`, or `T`.
+    ///
+    /// # Errors
+    ///
+    /// If the cell is not defined yet, an error will be returned.
+    fn cell(&self, name: &str) -> Result<usize> {
+        self.vars
+            .get(name)
+            .copied()
+            .with_context(|| format!("The cell '{name}' is not defined yet"))
     }
 
     fn parse_hex_pair(pair: &[u8]) -> Result<u8> {
@@ -247,23 +269,23 @@ mod tests {
         Label::from_str(s).unwrap()
     }
 
-    const PHINO: &str = "F c0 foo bar
-F c1 x y
-F c2
-Δ c2 2A-
-P c1 x c2
-D c3 c0 bar
-D c4 c1 x
-A c5 c3 z c4
-D c6 c5 t
-P c1 y c6
-λ c1 L_foo
-P c0 foo c1
-F c7 z t
-D c8 c7 ρ
-D c9 c8 z
-P c7 t c9
-P c0 bar c7
+    const PHINO: &str = "F η0 foo bar
+F η1 x y
+F η2
+Δ η2 2A-
+P η1 x η2
+D η3 η0 bar
+D η4 η1 x
+A η5 η3 z η4
+D η6 η5 t
+P η1 y η6
+λ η1 L_foo
+P η0 foo η1
+F η7 z t
+D η8 η7 ρ
+D η9 η8 z
+P η7 t η9
+P η0 bar η7
 ";
 
     #[test]
@@ -306,20 +328,20 @@ P c0 bar c7
     fn keeps_program_alive_after_reading_data() {
         let mut g: Sodg<16> = Sodg::empty(256);
         Script::from_str(
-            "F c0 int foo
-F c1 x inc φ
-F c2 ρ
-λ c2 L_inc
-P c1 inc c2
-D c3 c1 x
-P c1 φ c3
-P c0 int c1
-D c4 c0 int
-F c5
-Δ c5 00-00-00-00-00-00-00-29
-A c6 c4 x c5
-D c7 c6 inc
-P c0 foo c7
+            "F η0 int foo
+F η1 x inc φ
+F η2 ρ
+λ η2 L_inc
+P η1 inc η2
+D η3 η1 x
+P η1 φ η3
+P η0 int η1
+D η4 η0 int
+F η5
+Δ η5 00-00-00-00-00-00-00-29
+A η6 η4 x η5
+D η7 η6 inc
+P η0 foo η7
 ",
         )
         .deploy_to(&mut g)
@@ -338,7 +360,7 @@ P c0 foo c7
     #[test]
     fn deploys_termination() {
         let mut g: Sodg<16> = Sodg::empty(256);
-        let total = Script::from_str("F c0 x\nT c1\nP c0 x c1")
+        let total = Script::from_str("F η0 x\nT η1\nP η0 x η1")
             .deploy_to(&mut g)
             .unwrap();
         assert_eq!(3, total);
@@ -349,7 +371,7 @@ P c0 foo c7
     #[test]
     fn rejects_termination_with_extra_arguments() {
         let mut g: Sodg<16> = Sodg::empty(256);
-        let err = Script::from_str("T c0 x").deploy_to(&mut g).unwrap_err();
+        let err = Script::from_str("T η0 x").deploy_to(&mut g).unwrap_err();
         assert!(
             format!("{err:#}").contains("expects 1 arguments"),
             "{err:#}"
@@ -362,10 +384,10 @@ P c0 foo c7
         let mut s = Script::from_str(
             "
             # a formation with one attribute
-            F c0 foo
-            F c1   # an empty one
-            Δ c1 d0-bf-D1-80-d0-B8-d0-b2-d0-b5-d1-82
-            P c0 foo c1
+            F η0 foo
+            F η1   # an empty one
+            Δ η1 d0-bf-D1-80-d0-B8-d0-b2-d0-b5-d1-82
+            P η0 foo η1
             ",
         );
         let total = s.deploy_to(&mut g).unwrap();
@@ -377,7 +399,7 @@ P c0 foo c7
     #[test]
     fn deploys_long_attributes() {
         let mut g: Sodg<16> = Sodg::empty(256);
-        Script::from_str("F c0 as-number\nF c1\nD c2 c1 as-number\nP c0 as-number c2")
+        Script::from_str("F η0 as-number\nF η1\nD η2 η1 as-number\nP η0 as-number η2")
             .deploy_to(&mut g)
             .unwrap();
         assert_eq!(&[label("as-number")], g.attrs(0));
@@ -386,25 +408,69 @@ P c0 foo c7
     }
 
     #[test]
-    fn deploys_numeric_cells() {
+    fn rejects_cells_without_eta() {
         let mut g: Sodg<16> = Sodg::empty(256);
-        Script::from_str("F 5 x\nF 7\nP 5 x 7")
+        let err = Script::from_str("F 5 x").deploy_to(&mut g).unwrap_err();
+        assert!(
+            format!("{err:#}").contains("must start with 'η'"),
+            "{err:#}"
+        );
+        let err = Script::from_str("F c5 x").deploy_to(&mut g).unwrap_err();
+        assert!(
+            format!("{err:#}").contains("must start with 'η'"),
+            "{err:#}"
+        );
+        let err = Script::from_str("F η x").deploy_to(&mut g).unwrap_err();
+        assert!(
+            format!("{err:#}").contains("must start with 'η'"),
+            "{err:#}"
+        );
+    }
+
+    #[test]
+    fn rejects_undefined_cell() {
+        let mut g: Sodg<16> = Sodg::empty(256);
+        let err = Script::from_str("F η0 x\nP η0 x η1")
+            .deploy_to(&mut g)
+            .unwrap_err();
+        assert!(
+            format!("{err:#}").contains("'η1' is not defined"),
+            "{err:#}"
+        );
+    }
+
+    #[test]
+    fn rejects_cell_defined_twice() {
+        let mut g: Sodg<16> = Sodg::empty(256);
+        let err = Script::from_str("F η0\nT η0")
+            .deploy_to(&mut g)
+            .unwrap_err();
+        assert!(
+            format!("{err:#}").contains("'η0' is already defined"),
+            "{err:#}"
+        );
+    }
+
+    #[test]
+    fn gives_ids_in_order_of_definition() {
+        let mut g: Sodg<16> = Sodg::empty(256);
+        Script::from_str("F η9 x\nF η3\nP η9 x η3")
             .deploy_to(&mut g)
             .unwrap();
-        assert_eq!(7, g.kid(5, label("x")).unwrap());
+        assert_eq!(1, g.kid(0, label("x")).unwrap());
     }
 
     #[test]
     fn deploys_empty_data() {
         let mut g: Sodg<16> = Sodg::empty(256);
-        Script::from_str("F c0\nΔ c0 --").deploy_to(&mut g).unwrap();
+        Script::from_str("F η0\nΔ η0 --").deploy_to(&mut g).unwrap();
         assert!(g.data(0).unwrap().is_empty());
     }
 
     #[test]
     fn trailing_comment_without_newline() {
         let mut g: Sodg<16> = Sodg::empty(256);
-        let mut s = Script::from_str("F c0\n# trailing comment");
+        let mut s = Script::from_str("F η0\n# trailing comment");
         let total = s.deploy_to(&mut g).unwrap();
         assert_eq!(1, total);
     }
@@ -412,7 +478,7 @@ P c0 foo c7
     #[test]
     fn rejects_unknown_command() {
         let mut g: Sodg<16> = Sodg::empty(256);
-        let err = Script::from_str("F c0\nADD(0);")
+        let err = Script::from_str("F η0\nADD(0);")
             .deploy_to(&mut g)
             .unwrap_err();
         assert!(format!("{err:#}").contains("line no.2"), "{err:#}");
@@ -421,12 +487,12 @@ P c0 foo c7
     #[test]
     fn rejects_wrong_arity() {
         let mut g: Sodg<16> = Sodg::empty(256);
-        let err = Script::from_str("F c0\nF c1\nP c0 foo")
+        let err = Script::from_str("F η0\nF η1\nP η0 foo")
             .deploy_to(&mut g)
             .unwrap_err();
         let msg = format!("{err:#}");
         assert!(msg.contains("expects 3 arguments"), "{msg}");
-        assert!(msg.contains("P c0 foo"), "{msg}");
+        assert!(msg.contains("P η0 foo"), "{msg}");
     }
 
     #[test]

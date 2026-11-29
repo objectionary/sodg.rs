@@ -80,8 +80,8 @@ mod tests {
     #[test]
     fn can_save() {
         let mut g: Sodg<16> = Sodg::empty(256);
-        g.formation(0, &[]);
-        g.formation(1, &[]);
+        g.formation(&[]);
+        g.formation(&[]);
         g.put(0, Label::from_str("foo").unwrap(), 1);
         let tmp = TempDir::new().unwrap();
         let file = tmp.path().join("foo.sodg");
@@ -92,7 +92,7 @@ mod tests {
     #[test]
     fn rejects_trailing_bytes() {
         let mut g: Sodg<1> = Sodg::empty(100);
-        g.formation(0, &[]);
+        g.formation(&[]);
         let tmp = TempDir::new().unwrap();
         let file = tmp.path().join("foo.sodg");
         g.save(file.as_path()).unwrap();
@@ -103,20 +103,20 @@ mod tests {
     }
 
     #[test]
-    fn keeps_reserved_id_after_load() {
+    fn keeps_cursor_after_load() {
         let mut g: Sodg<1> = Sodg::empty(100);
-        assert_eq!(0, g.next_id());
+        assert_eq!(0, g.formation(&[]));
         let tmp = TempDir::new().unwrap();
         let file = tmp.path().join("foo.sodg");
         g.save(file.as_path()).unwrap();
         let mut after: Sodg<1> = Sodg::load(file.as_path()).unwrap();
-        assert_eq!(1, after.next_id());
+        assert_eq!(1, after.formation(&[]));
     }
 
     #[test]
     fn saves_and_loads() {
         let mut g: Sodg<1> = Sodg::empty(100);
-        g.formation(0, &[]);
+        g.formation(&[]);
         g.delta(0, &Hex::from_str_bytes("hello"));
         let tmp = TempDir::new().unwrap();
         let file = tmp.path().join("foo.sodg");
