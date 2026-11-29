@@ -44,12 +44,12 @@ use std::str::FromStr as _;
 use sodg::{Hex, Label, Sodg};
 let mut g: Sodg<16> = Sodg::empty(256);
 let x = Label::from_str("x").unwrap();
-g.formation(0, &[x]); // make a formation ⟦ x ↦ ? ⟧ in cell no.0
-g.formation(1, &[]); // make an empty formation in cell no.1
-g.delta(1, &Hex::from(42_i64)); // attach data to cell no.1
-g.put(0, x, 1); // put cell no.1 to the attribute "x" of cell no.0
-g.dispatch(2, 0, x); // make cell no.2 for the dispatch of "x" from cell no.0
-g.lambda(0, "L_foo"); // set the λ-asset of cell no.0
+let root = g.formation(&[x]); // make a formation ⟦ x ↦ ? ⟧
+let kid = g.formation(&[]); // make an empty formation
+g.delta(kid, &Hex::from(42_i64)); // attach data to it
+g.put(root, x, kid); // put it to the attribute "x" of the first one
+g.dispatch(root, x); // make the dispatch of "x" from the first one
+g.lambda(root, "L_foo"); // set the λ-asset of the first one
 ```
 
 The same graph can be deployed from the output of `phino sodg`:
@@ -57,7 +57,7 @@ The same graph can be deployed from the output of `phino sodg`:
 ```rust
 use sodg::Script;
 Script::from_str(
-  "F c0 x\nF c1\nΔ c1 00-00-00-00-00-00-00-2A\nP c0 x c1\nD c2 c0 x\nλ c0 L_foo"
+  "F η0 x\nF η1\nΔ η1 00-00-00-00-00-00-00-2A\nP η0 x η1\nD η2 η0 x\nλ η0 L_foo"
 ).deploy_to(&mut g)?;
 ```
 
@@ -65,22 +65,22 @@ Then, you can find a cell by the label of an edge departing
 from another cell:
 
 ```rust
-let id = g.kid(0, x).unwrap();
-assert_eq!(1, id);
+let id = g.kid(root, x).unwrap();
+assert_eq!(kid, id);
 ```
 
 Then, you can find all kids of a cell:
 
 ```rust
-let kids: Vec<(&Label, &usize)> = g.kids(0).collect();
+let kids: Vec<(&Label, &usize)> = g.kids(root).collect();
 assert_eq!("x", kids[0].0.to_string());
-assert_eq!(1, *kids[0].1);
+assert_eq!(kid, *kids[0].1);
 ```
 
 Then, you can read the data of a cell:
 
 ```rust
-let hex: Hex = g.data(1).unwrap();
+let hex: Hex = g.data(kid).unwrap();
 let num: i64 = hex.to_i64()?;
 assert_eq!(42, num);
 ```

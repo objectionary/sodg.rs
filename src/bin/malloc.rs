@@ -32,24 +32,20 @@ impl Book for Discounted {
 #[allow(clippy::missing_panics_doc)]
 #[must_use]
 pub fn on_graph(total: usize) -> (i64, Duration) {
-    let mut g: Sodg<16> = Sodg::empty(total * 4);
-    g.formation(0, &[]);
+    let mut g: Sodg<16> = Sodg::empty(total * 4 + 1);
+    g.formation(&[]);
     let mut sum = 0;
     let start = Instant::now();
     let forty_two = Hex::from(42_i64);
     for _ in 0..total {
-        let c1 = 1;
-        g.formation(c1, &[]);
-        let c2 = c1 + 1;
-        g.formation(c2, &[]);
+        let c1 = g.formation(&[]);
+        let c2 = g.formation(&[]);
         g.put(c1, Label::Alpha(0), c2);
         g.put(c2, Label::Greek('ρ'), c1);
-        let c3 = c2 + 1;
-        g.formation(c3, &[]);
+        let c3 = g.formation(&[]);
         g.put(c2, Label::Greek('Δ'), c3);
         g.delta(c3, &forty_two);
-        let c4 = c3 + 1;
-        g.formation(c4, &[]);
+        let c4 = g.formation(&[]);
         g.put(c4, Label::Greek('φ'), c1);
         assert!(g.kid(c4, Label::Alpha(0)).is_none());
         g.kid(c4, Label::Greek('φ')).unwrap();

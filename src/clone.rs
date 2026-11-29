@@ -21,9 +21,9 @@ mod tests {
     #[test]
     fn makes_a_clone() {
         let mut g: Sodg<16> = Sodg::empty(256);
-        g.formation(1, &[]);
-        g.formation(42, &[]);
-        g.put(1, Label::Alpha(0), 42);
+        g.formation(&[]);
+        g.formation(&[]);
+        g.put(0, Label::Alpha(0), 1);
         let c = g.clone();
         assert_eq!(2, c.len());
     }

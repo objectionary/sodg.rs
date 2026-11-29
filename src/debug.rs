@@ -72,15 +72,15 @@ impl<const N: usize> Sodg<N> {
 #[test]
 fn prints_itself() {
     let mut g: Sodg<16> = Sodg::empty(256);
-    g.formation(0, &[]);
-    g.formation(1, &[]);
+    g.formation(&[]);
+    g.formation(&[]);
     assert_ne!("", format!("{g:?}"));
 }
 
 #[test]
 fn displays_itself() {
     let mut g: Sodg<16> = Sodg::empty(256);
-    g.formation(0, &[]);
-    g.formation(1, &[]);
+    g.formation(&[]);
+    g.formation(&[]);
     assert_ne!("", format!("{g}"));
 }
