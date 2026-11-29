@@ -5,9 +5,10 @@
 //! which we call Surging Object `DiGraph` (SODG), because it expects
 //! modifications coming from a user (through [`Sodg::formation`],
 //! [`Sodg::dispatch`], [`Sodg::application`], [`Sodg::termination`],
-//! [`Sodg::put`], [`Sodg::delta`], and [`Sodg::lambda`]). Cells are never deleted:
-//! once made, a cell stays in the graph, and reading its Δ-asset
-//! with [`Sodg::data`] doesn't change anything.
+//! [`Sodg::put`], [`Sodg::delta`], and [`Sodg::lambda`]). A cell, once made,
+//! stays in the graph until [`Sodg::shrink`] drops it, together with all
+//! cells after it, and reading its Δ-asset with [`Sodg::data`] doesn't
+//! change anything.
 //!
 //! Every cell stands for a 𝜑-expression and has a [`Kind`]:
 //!
@@ -68,6 +69,7 @@ mod misc;
 mod ops;
 mod script;
 mod serialization;
+mod shrink;
 mod slice;
 mod xml;
 
@@ -189,7 +191,7 @@ pub struct Script {
 pub struct Sodg<const N: usize> {
     cells: emap::Map<Cell<N>>,
     /// The ID of the next cell to be made, which is one more than
-    /// the largest ID of a cell ever made, so all cells are below it.
+    /// the largest ID of a made cell, so all cells are below it.
     next_c: usize,
 }
 
