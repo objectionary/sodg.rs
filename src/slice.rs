@@ -46,12 +46,18 @@ impl<const N: usize> Sodg<N> {
         let mut done = HashSet::new();
         // Validate the starting vertex before any processing.
         if c >= self.cells.capacity() {
-            return Err(anyhow::anyhow!("starting vertex {c} is absent (out of capacity)"));
+            return Err(anyhow::anyhow!(
+                "starting vertex {c} is absent (out of capacity)"
+            ));
         }
         match self.cells.get(c) {
-            Some(cell) if cell.made => {},
+            Some(cell) if cell.made => {}
             None => unreachable!(),
-            Some(_) => return Err(anyhow::anyhow!("starting vertex {c} is absent (uninitialized slot)")),
+            Some(_) => {
+                return Err(anyhow::anyhow!(
+                    "starting vertex {c} is absent (uninitialized slot)"
+                ));
+            }
         }
         todo.insert(c);
         loop {
