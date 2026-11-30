@@ -34,6 +34,12 @@ impl<const N: usize> Sodg<N> {
     /// # Errors
     ///
     /// If impossible to slice, an error will be returned.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the cell index is out of bounds or the starting vertex
+    /// has not been initialized (this is caught by the error returns,
+    /// but included for completeness of the API documentation).
     pub fn slice_some(&self, c: usize, p: impl Fn(usize, usize, Label) -> bool) -> Result<Self> {
         let mut todo = HashSet::new();
         let mut done = HashSet::new();
@@ -43,17 +49,11 @@ impl<const N: usize> Sodg<N> {
         // 1. c >= self.cells.capacity() - out of capacity, returns error
         // 2. c < capacity but cell.made == false - unused slot, returns error
         if c >= self.cells.capacity() {
-            return Err(anyhow::anyhow!(
-                "starting vertex {} is absent (out of capacity)",
-                c
-            ));
+            return Err(anyhow::anyhow!("starting vertex {c} is absent (out of capacity)"));
         }
         let cell = self.cells.get(c).unwrap();
         if !cell.made {
-            return Err(anyhow::anyhow!(
-                "starting vertex {} is absent (uninitialized slot)",
-                c
-            ));
+            return Err(anyhow::anyhow!("starting vertex {c} is absent (uninitialized slot)"));
         }
         loop {
             if todo.is_empty() {
