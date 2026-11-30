@@ -49,11 +49,15 @@ impl<const N: usize> Sodg<N> {
         // 1. c >= self.cells.capacity() - out of capacity, returns error
         // 2. c < capacity but cell.made == false - unused slot, returns error
         if c >= self.cells.capacity() {
-            return Err(anyhow::anyhow!("starting vertex {c} is absent (out of capacity)"));
+            return Err(anyhow::anyhow!(
+                "starting vertex {c} is absent (out of capacity)"
+            ));
         }
         let cell = self.cells.get(c).unwrap();
         if !cell.made {
-            return Err(anyhow::anyhow!("starting vertex {c} is absent (uninitialized slot)"));
+            return Err(anyhow::anyhow!(
+                "starting vertex {c} is absent (uninitialized slot)"
+            ));
         }
         loop {
             if todo.is_empty() {
