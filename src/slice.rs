@@ -35,6 +35,12 @@ impl<const N: usize> Sodg<N> {
     ///
     /// Returns an error if the starting vertex is absent (out of capacity
     /// or uninitialized slot).
+    ///
+    /// # Panics
+    ///
+    /// Panics if the edges of an already-validated cell are accessed
+    /// (internal: cells in the iteration are known to be valid).
+    #[allow(clippy::missing_panics_doc)]
     pub fn slice_some(&self, c: usize, p: impl Fn(usize, usize, Label) -> bool) -> Result<Self> {
         let mut todo = HashSet::new();
         let mut done = HashSet::new();
