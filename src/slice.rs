@@ -33,31 +33,16 @@ impl<const N: usize> Sodg<N> {
     ///
     /// # Errors
     ///
-    /// Returns an error if the starting vertex is absent (out of capacity
-    /// or uninitialized slot).
-    ///
-    /// # Panics
-    ///
-    /// Panics if the edges of an already-validated cell are accessed
-    /// (internal: cells in the iteration are known to be valid).
-    #[allow(clippy::missing_panics_doc)]
+    /// Returns an error if the starting vertex is absent.
     pub fn slice_some(&self, c: usize, p: impl Fn(usize, usize, Label) -> bool) -> Result<Self> {
         let mut todo = HashSet::new();
         let mut done = HashSet::new();
-        // Validate the starting vertex before any processing.
         if c >= self.cells.capacity() {
-            return Err(anyhow::anyhow!(
-                "starting vertex {c} is absent (out of capacity)"
-            ));
+            return Err(anyhow::anyhow!("starting vertex {c} is absent"));
         }
         match self.cells.get(c) {
             Some(cell) if cell.made => {}
-            None => unreachable!(),
-            Some(_) => {
-                return Err(anyhow::anyhow!(
-                    "starting vertex {c} is absent (uninitialized slot)"
-                ));
-            }
+            _ => return Err(anyhow::anyhow!("starting vertex {c} is absent")),
         }
         todo.insert(c);
         loop {
@@ -67,7 +52,10 @@ impl<const N: usize> Sodg<N> {
             let before: Vec<usize> = todo.drain().collect();
             for c in before {
                 done.insert(c);
-                for e in &self.cells.get(c).unwrap().edges {
+                let Some(cell) = self.cells.get(c) else {
+                    continue;
+                };
+                for e in &cell.edges {
                     if done.contains(e.1) {
                         continue;
                     }
@@ -85,7 +73,9 @@ impl<const N: usize> Sodg<N> {
             if let Some(d) = &cell.data {
                 ng.delta(v1, d);
             }
-            let copy = ng.cells.get_mut(v1).unwrap();
+            let Some(copy) = ng.cells.get_mut(v1) else {
+                continue;
+            };
             copy.kind = cell.kind;
             copy.attrs.clone_from(&cell.attrs);
             copy.lambda.clone_from(&cell.lambda);
@@ -188,7 +178,12 @@ mod tests {
         let g: Sodg<16> = Sodg::empty(256);
         let result = g.slice_some(999, |_, _, _| true);
         assert!(result.is_err());
-        assert!(result.unwrap_err().to_string().contains("out of capacity"));
+        assert!(
+            result
+                .unwrap_err()
+                .to_string()
+                .contains("starting vertex 999 is absent")
+        );
     }
 
     #[test]
@@ -202,7 +197,7 @@ mod tests {
             result
                 .unwrap_err()
                 .to_string()
-                .contains("uninitialized slot")
+                .contains("starting vertex 1 is absent")
         );
     }
 }
