@@ -33,12 +33,19 @@ impl<const N: usize> Sodg<N> {
     ///
     /// # Errors
     ///
-    /// There could be errors too.
-    ///
-    /// # Panics
-    ///
     /// If impossible to slice, an error will be returned.
     pub fn slice_some(&self, c: usize, p: impl Fn(usize, usize, Label) -> bool) -> Result<Self> {
+        // Check if the starting vertex is live (made exists in graph).
+        // Two cases:
+        // 1. c >= self.cells.capacity() - out of capacity, returns error
+        // 2. c < capacity but cell.made == false - unused slot, returns error
+        if c >= self.cells.capacity() {
+            return Err(anyhow::anyhow!("starting vertex {} is absent (out of capacity)", c));
+        }
+        let cell = self.cells.get(c).unwrap();
+        if !cell.made {
+            return Err(anyhow::anyhow!("starting vertex {} is absent (uninitialized slot)", c));
+        }
         let mut todo = HashSet::new();
         let mut done = HashSet::new();
         todo.insert(c);
@@ -163,5 +170,23 @@ mod tests {
             .unwrap();
         assert_eq!(2, slice.len());
         assert_eq!(1, slice.kids(0).count());
+    }
+
+    #[test]
+    fn returns_error_when_starting_vertex_out_of_capacity() {
+        let g: Sodg<16> = Sodg::empty(256);
+        let result = g.slice_some(999, |_, _, _| true);
+        assert!(result.is_err());
+        assert!(result.unwrap_err().to_string().contains("out of capacity"));
+    }
+
+    #[test]
+    fn returns_error_when_starting_vertex_uninitialized_slot() {
+        let mut g: Sodg<16> = Sodg::empty(256);
+        // Cell 0 is made by formation, but cell 1 was never made
+        g.formation(&[]); // cell 0 made
+        let result = g.slice_some(1, |_, _, _| true);
+        assert!(result.is_err());
+        assert!(result.unwrap_err().to_string().contains("uninitialized slot"));
     }
 }
