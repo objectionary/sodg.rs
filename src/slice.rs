@@ -35,51 +35,25 @@ impl<const N: usize> Sodg<N> {
     ///
     /// If impossible to slice, an error will be returned.
     pub fn slice_some(&self, c: usize, p: impl Fn(usize, usize, Label) -> bool) -> Result<Self> {
-        // Check if the starting vertex is live (made exists in graph).
-        // Two cases:
-        // 1. c >= self.cells.capacity() - out of capacity, returns error
-        // 2. c < capacity but cell.made == false - unused slot, returns error
-        if c >= self.cells.capacity() {
-            return Err(anyhow::anyhow!("starting vertex {} is absent (out of capacity)", c));
-        }
-        let cell = self.cells.get(c).unwrap();
-        if !cell.made {
-            return Err(anyhow::anyhow!("starting vertex {} is absent (uninitialized slot)", c));
-        }
-        // Check if the starting vertex is live (made exists in graph).
-        // Two cases:
-        // 1. c >= self.cells.capacity() - out of capacity, returns error
-        // 2. c < capacity but cell.made == false - unused slot, returns error
-        if c >= self.cells.capacity() {
-            return Err(anyhow::anyhow!("starting vertex {} is absent (out of capacity)", c));
-        }
-        let cell = self.cells.get(c).unwrap();
-        if !cell.made {
-            return Err(anyhow::anyhow!("starting vertex {} is absent (uninitialized slot)", c));
-        }
-        // Check if the starting vertex is live (made exists in graph).
-        // Two cases:
-        // 1. c >= self.cells.capacity() - out of capacity, returns error
-        // 2. c < capacity but cell.made == false - unused slot, returns error
-        if c >= self.cells.capacity() {
-            return Err(anyhow::anyhow!("starting vertex {} is absent (out of capacity)", c));
-        }
-        let cell = self.cells.get(c).unwrap();
-        if !cell.made {
-            return Err(anyhow::anyhow!("starting vertex {} is absent (uninitialized slot)", c));
-        }
-        let mut todo = HashSet::new();        let mut done = HashSet::new();
+        let mut todo = HashSet::new();
+        let mut done = HashSet::new();
         todo.insert(c);
         // Check if the starting vertex is live (made exists in graph).
         // Two cases:
         // 1. c >= self.cells.capacity() - out of capacity, returns error
         // 2. c < capacity but cell.made == false - unused slot, returns error
         if c >= self.cells.capacity() {
-            return Err(anyhow::anyhow!("starting vertex {} is absent (out of capacity)", c));
+            return Err(anyhow::anyhow!(
+                "starting vertex {} is absent (out of capacity)",
+                c
+            ));
         }
         let cell = self.cells.get(c).unwrap();
         if !cell.made {
-            return Err(anyhow::anyhow!("starting vertex {} is absent (uninitialized slot)", c));
+            return Err(anyhow::anyhow!(
+                "starting vertex {} is absent (uninitialized slot)",
+                c
+            ));
         }
         loop {
             if todo.is_empty() {
