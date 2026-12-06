@@ -27,7 +27,7 @@ micromap = { version = "0.1.0", features = ["serde"] }
 nohash-hasher = "0.2.0"
 openssl = { version = "0.10.73", features = ["vendored"] }
 regex = "1.11.2"
-rstest = "0.28.0"
+rstest = "0.29.0"
 rustc-hash = "2.1.1"
 serde = { version = "1.0.226", features = ["derive"] }
 simple_logger = "5.0.0"
