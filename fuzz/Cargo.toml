@@ -1,0 +1,32 @@
+# SPDX-FileCopyrightText: Copyright (c) 2022-2026 Objectionary.com
+# SPDX-License-Identifier: MIT
+
+[package]
+name = "sodg-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2024"
+
+[package.metadata]
+cargo-fuzz = true
+
+[workspace]
+members = ["."]
+
+[dependencies]
+libfuzzer-sys = "0.4"
+sodg = { path = ".." }
+
+[[bin]]
+name = "scripted_graph"
+path = "fuzz_targets/scripted_graph.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "serialized_graph"
+path = "fuzz_targets/serialized_graph.rs"
+test = false
+doc = false
+bench = false

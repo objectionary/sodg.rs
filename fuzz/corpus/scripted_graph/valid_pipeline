@@ -1,0 +1,16 @@
+# A phino script creates, links and inspects a graph through the public API.
+F η0 root next payload
+F η1 child data
+F η2 leaf
+Δ η2 2A-00-FF-41-42-43-44-45-46-47-48
+λ η2 L_leaf
+P η1 child η2
+P η1 cycle η1
+P η0 next η1
+D η3 η0 next
+A η4 η3 item η2
+T η5
+P η4 stop η5
+Δ η5 00
+λ η0 L_root
+P η0 root η0
