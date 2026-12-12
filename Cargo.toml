@@ -45,6 +45,10 @@ tempfile = "3.23.0"
 name = "bench"
 harness = false
 
+[[example]]
+name = "fuzz_corpus_replay"
+test = true
+
 [lints.clippy]
 all = "warn"
 pedantic = "warn"

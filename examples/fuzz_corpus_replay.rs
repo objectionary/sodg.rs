@@ -5,7 +5,10 @@
 mod fuzz_target;
 
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+use std::str::FromStr as _;
+
+use sodg::{Hex, Label, Sodg};
 
 fn main() {
     let mut args = std::env::args_os().skip(1);
@@ -15,7 +18,7 @@ fn main() {
     let path = PathBuf::from(args.next().expect("corpus path is required"));
     let mode = mode.to_string_lossy();
     if mode == "write-seed" {
-        fuzz_target::write_serialized_seed(&path).expect("write serialized corpus seed");
+        write_serialized_seed(&path).expect("write serialized corpus seed");
         return;
     }
     let entries = fs::read_dir(&path).expect("read corpus directory");
@@ -33,4 +36,19 @@ fn main() {
         }
     }
     println!("replayed {} {} corpus entries", files.len(), mode);
+}
+
+/// Generate a valid serialized-graph corpus entry from the same API chain.
+fn write_serialized_seed(path: &Path) -> std::io::Result<()> {
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent)?;
+    }
+    let mut graph: Sodg<16> = Sodg::empty(256);
+    let child_label = Label::from_str("child").expect("valid label");
+    let root = graph.formation(&[child_label]);
+    let child = graph.formation(&[]);
+    graph.put(root, child_label, child);
+    graph.delta(child, &Hex::from_str_bytes("seed-data"));
+    graph.lambda(child, "L_seed");
+    graph.save(path).map(|_| ()).map_err(std::io::Error::other)
 }

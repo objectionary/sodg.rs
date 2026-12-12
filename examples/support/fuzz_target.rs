@@ -4,10 +4,9 @@
 use std::fs::{self, OpenOptions};
 use std::io::Write as _;
 use std::path::PathBuf;
-use std::str::FromStr as _;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use sodg::{Hex, Label, Script, Sodg};
+use sodg::{Hex, Script, Sodg};
 
 const MAX_INPUT: usize = 8 * 1024;
 const MAX_LINES: usize = 128;
@@ -96,11 +95,16 @@ fn exercise_graph(graph: &Sodg<16>, input: &[u8]) {
         let _ = graph.find_with_closure(root, "ν999999", |_, _| Ok(String::new()));
 
         if is_rooted_tree(graph, root) {
-            let mut destination: Sodg<16> = Sodg::empty(GRAPH_CAPACITY);
-            destination.formation(&[]);
-            let _ = destination.merge(graph, root, root);
+            let _ = merge_tree(graph, root);
         }
     }
+}
+
+fn merge_tree(graph: &Sodg<16>, root: usize) -> Option<Sodg<16>> {
+    let mut destination: Sodg<16> = Sodg::empty(GRAPH_CAPACITY);
+    let target = destination.formation(&[]);
+    destination.merge(graph, target, root).ok()?;
+    Some(destination)
 }
 
 fn is_rooted_tree(graph: &Sodg<16>, root: usize) -> bool {
@@ -156,18 +160,21 @@ fn temp_path() -> PathBuf {
     std::env::temp_dir().join(format!("sodg-fuzz-{}-{id}.bin", std::process::id()))
 }
 
-/// Generate a valid serialized-graph corpus entry from the same API chain.
-#[allow(dead_code)]
-pub fn write_serialized_seed(path: &std::path::Path) -> std::io::Result<()> {
-    if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent)?;
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn merges_tree_with_nonzero_root() {
+        let mut graph: Sodg<16> = Sodg::empty(GRAPH_CAPACITY);
+        graph.formation(&[]);
+        let root = graph.formation(&[]);
+        graph.delta(root, &Hex::from(42_i64));
+        let graph = graph.slice(root).expect("slice at nonzero root");
+        assert!(is_rooted_tree(&graph, root));
+
+        let merged = merge_tree(&graph, root).expect("merge nonzero root into a fresh graph");
+        assert_eq!(1, merged.len());
+        assert_eq!(Some(Hex::from(42_i64)), merged.data(0));
     }
-    let mut graph: Sodg<16> = Sodg::empty(GRAPH_CAPACITY);
-    let child_label = Label::from_str("child").expect("valid label");
-    let root = graph.formation(&[child_label]);
-    let child = graph.formation(&[]);
-    graph.put(root, child_label, child);
-    graph.delta(child, &Hex::from_str_bytes("seed-data"));
-    graph.lambda(child, "L_seed");
-    graph.save(path).map(|_| ()).map_err(std::io::Error::other)
 }
