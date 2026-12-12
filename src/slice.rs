@@ -33,14 +33,17 @@ impl<const N: usize> Sodg<N> {
     ///
     /// # Errors
     ///
-    /// There could be errors too.
-    ///
-    /// # Panics
-    ///
-    /// If impossible to slice, an error will be returned.
+    /// Returns an error if the starting vertex is absent.
     pub fn slice_some(&self, c: usize, p: impl Fn(usize, usize, Label) -> bool) -> Result<Self> {
         let mut todo = HashSet::new();
         let mut done = HashSet::new();
+        if c >= self.cells.capacity() {
+            return Err(anyhow::anyhow!("starting vertex {c} is absent"));
+        }
+        match self.cells.get(c) {
+            Some(cell) if cell.made => {}
+            _ => return Err(anyhow::anyhow!("starting vertex {c} is absent")),
+        }
         todo.insert(c);
         loop {
             if todo.is_empty() {
@@ -49,7 +52,10 @@ impl<const N: usize> Sodg<N> {
             let before: Vec<usize> = todo.drain().collect();
             for c in before {
                 done.insert(c);
-                for e in &self.cells.get(c).unwrap().edges {
+                let Some(cell) = self.cells.get(c) else {
+                    continue;
+                };
+                for e in &cell.edges {
                     if done.contains(e.1) {
                         continue;
                     }
@@ -67,7 +73,9 @@ impl<const N: usize> Sodg<N> {
             if let Some(d) = &cell.data {
                 ng.delta(v1, d);
             }
-            let copy = ng.cells.get_mut(v1).unwrap();
+            let Some(copy) = ng.cells.get_mut(v1) else {
+                continue;
+            };
             copy.kind = cell.kind;
             copy.attrs.clone_from(&cell.attrs);
             copy.lambda.clone_from(&cell.lambda);
@@ -163,5 +171,33 @@ mod tests {
             .unwrap();
         assert_eq!(2, slice.len());
         assert_eq!(1, slice.kids(0).count());
+    }
+
+    #[test]
+    fn returns_error_when_starting_vertex_out_of_capacity() {
+        let g: Sodg<16> = Sodg::empty(256);
+        let result = g.slice_some(999, |_, _, _| true);
+        assert!(result.is_err());
+        assert!(
+            result
+                .unwrap_err()
+                .to_string()
+                .contains("starting vertex 999 is absent")
+        );
+    }
+
+    #[test]
+    fn returns_error_when_starting_vertex_uninitialized_slot() {
+        let mut g: Sodg<16> = Sodg::empty(256);
+        // Cell 0 is made by formation, but cell 1 was never made
+        g.formation(&[]); // cell 0 made
+        let result = g.slice_some(1, |_, _, _| true);
+        assert!(result.is_err());
+        assert!(
+            result
+                .unwrap_err()
+                .to_string()
+                .contains("starting vertex 1 is absent")
+        );
     }
 }
