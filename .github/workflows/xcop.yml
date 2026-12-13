@@ -33,9 +33,6 @@ jobs:
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-      - uses: ruby/setup-ruby@e5517072e87f198d9533967ae13d97c11b604005  # v1.99.0
-        with:
-          ruby-version: '3.1'
       - name: Install xcop
         run: gem install xcop -v 0.11.2 --no-document
       - name: Lint XML files
