@@ -38,5 +38,5 @@ jobs:
       - name: Lint XML files
         run: |
           for glob in '**/*.xml' '**/*.xsl' '**/*.xsd' '**/*.xhtml'; do
-            xcop --license=LICENSE.txt $(find . -path "$glob")
+            find . -name "${glob##*/}" -exec xcop --license=LICENSE.txt {} +
           done
