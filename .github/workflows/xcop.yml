@@ -32,5 +32,5 @@ jobs:
     timeout-minutes: 15
     runs-on: ubuntu-26.04
     steps:
-      - uses: actions/checkout@v7
-      - uses: g4s8/xcop-action@master
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: g4s8/xcop-action@4e93f123cab886ca8e481a737ee586bc9f02d228  # v1.3
