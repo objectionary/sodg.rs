@@ -1,0 +1,26 @@
+# SPDX-FileCopyrightText: Copyright (c) 2022-2026 Objectionary.com
+# SPDX-License-Identifier: MIT
+
+[advisories]
+unused-ignored-advisory = "deny"
+ignore = [
+    { id = "RUSTSEC-2025-0141", reason = "bincode is declared unmaintained upstream and no patched release exists; migrating src/serialization.rs to another format is a separate task" },
+    { id = "RUSTSEC-2026-0128", reason = "the unsoundness in emap reported at https://github.com/yegor256/emap/issues/168 is fixed upstream but not yet released; no published version contains the fix" },
+]
+
+[licenses]
+allow = [
+    "Apache-2.0",
+    "MIT",
+    "MPL-2.0",
+    "Unlicense",
+    "Unicode-3.0",
+    "Zlib",
+]
+
+[bans]
+multiple-versions = "warn"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
