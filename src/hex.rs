@@ -645,6 +645,64 @@ mod tests {
     use super::*;
 
     #[test]
+    fn rejects_non_hexadecimal_input() {
+        let input = "B4-QT-7C";
+        let actual = Hex::from_str(input);
+        assert!(
+            actual.is_err(),
+            "non-hexadecimal characters must be rejected"
+        );
+    }
+
+    #[test]
+    fn rejects_incomplete_hexadecimal_byte() {
+        let input = "7F-2";
+        let actual = Hex::from_str(input);
+        assert!(
+            actual.is_err(),
+            "an incomplete hexadecimal byte must be rejected"
+        );
+    }
+
+    #[test]
+    fn recognizes_a_byte_sequence_without_data_as_empty() {
+        let input = [];
+        let actual = Hex::from_slice(&input);
+        assert!(actual.is_empty(), "a zero-length sequence must be empty");
+    }
+
+    #[test]
+    fn treats_zero_filled_bytes_as_nonempty() {
+        let input = [0x00, 0x00, 0x00];
+        let actual = Hex::from_slice(&input);
+        assert!(!actual.is_empty(), "zero bytes are still present data");
+    }
+
+    #[test]
+    fn displays_short_binary_data_in_hexadecimal() {
+        let input = [0xAE, 0x00, 0x31];
+        let actual = Hex::from_slice(&input);
+        let expected = "AE-00-31";
+        assert_eq!(
+            expected,
+            format!("{actual}"),
+            "Display must preserve the bytes"
+        );
+    }
+
+    #[test]
+    fn debugs_long_binary_data_in_hexadecimal() {
+        let input = [0xD2, 0x00, 0x81, 0x1B, 0x7A, 0xC0, 0x08, 0xEE, 0x5C];
+        let actual = Hex::from_slice(&input);
+        let expected = "D2-00-81-1B-7A-C0-08-EE-5C";
+        assert_eq!(
+            expected,
+            format!("{actual:?}"),
+            "Debug must preserve the bytes"
+        );
+    }
+
+    #[test]
     fn simple_int() {
         let i = 42;
         let d = Hex::from(i);

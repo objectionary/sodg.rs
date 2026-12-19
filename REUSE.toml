@@ -31,3 +31,16 @@ path = [
 precedence = "override"
 SPDX-FileCopyrightText = "Copyright (c) 2025 Yegor Bugayenko"
 SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = [
+    "fuzz/corpus/scripted_graph/bad_hex",
+    "fuzz/corpus/scripted_graph/duplicate_cell",
+    "fuzz/corpus/scripted_graph/empty_asset",
+    "fuzz/corpus/scripted_graph/unknown_command",
+    "fuzz/corpus/scripted_graph/valid_pipeline",
+    "fuzz/corpus/serialized_graph/valid_graph",
+]
+precedence = "override"
+SPDX-FileCopyrightText = "Copyright (c) 2022-2026 Objectionary.com"
+SPDX-License-Identifier = "MIT"
