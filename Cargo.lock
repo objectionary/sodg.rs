@@ -276,9 +276,9 @@ checksum = "48c757948c5ede0e46177b7add2e67155f70e33c07fea8284df6576da70b3719"
 
 [[package]]
 name = "emap"
-version = "0.0.13"
+version = "0.0.14"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "59cb1b59562f09a62311803c275c76e0b72e1b341decdfae4bde8284ad8c311c"
+checksum = "be39540a37454182f3b83dbfca1eabface55cff0065a931aeff01453aa669fab"
 dependencies = [
  "serde",
 ]
