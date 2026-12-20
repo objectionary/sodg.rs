@@ -1,0 +1,6 @@
+F η0 root left right
+F η1 branch next
+F η2 leaf
+P η1 next η2
+P η0 left η1
+P η0 right η1
