@@ -14,7 +14,9 @@ fn main() {
     let mut args = std::env::args_os().skip(1);
     let mode = args
         .next()
-        .expect("usage: fuzz_corpus_replay <scripted_graph|serialized_graph|write-seed> <path>");
+        .expect(
+            "usage: fuzz_corpus_replay <target|write-seed> <path>; targets are scripted_graph, serialized_graph, p0_state_roundtrip, p1_slice_lookup, and p2_render_exports",
+        );
     let path = PathBuf::from(args.next().expect("corpus path is required"));
     let mode = mode.to_string_lossy();
     if mode == "write-seed" {
@@ -32,6 +34,9 @@ fn main() {
         match mode.as_ref() {
             "scripted_graph" => fuzz_target::scripted_graph(&bytes),
             "serialized_graph" => fuzz_target::serialized_graph(&bytes),
+            "p0_state_roundtrip" => fuzz_target::p0_state_roundtrip(&bytes),
+            "p1_slice_lookup" => fuzz_target::p1_slice_lookup(&bytes),
+            "p2_render_exports" => fuzz_target::p2_render_exports(&bytes),
             _ => panic!("unknown corpus mode: {mode}"),
         }
     }
@@ -44,11 +49,11 @@ fn write_serialized_seed(path: &Path) -> std::io::Result<()> {
         fs::create_dir_all(parent)?;
     }
     let mut graph: Sodg<16> = Sodg::empty(256);
-    let child_label = Label::from_str("child").expect("valid label");
+    let child_label = Label::from_str("child<&").expect("valid label");
     let root = graph.formation(&[child_label]);
     let child = graph.formation(&[]);
     graph.put(root, child_label, child);
     graph.delta(child, &Hex::from_str_bytes("seed-data"));
-    graph.lambda(child, "L_seed");
+    graph.lambda(child, "L_<&payload");
     graph.save(path).map(|_| ()).map_err(std::io::Error::other)
 }

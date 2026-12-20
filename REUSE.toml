@@ -24,6 +24,7 @@ path = [
     "**/Cargo.toml",
     "**/CNAME",
     "Cargo.lock",
+    "fuzz/Cargo.lock",
     "Cargo.toml",
     "README.md",
     "renovate.json",
@@ -40,6 +41,11 @@ path = [
     "fuzz/corpus/scripted_graph/unknown_command",
     "fuzz/corpus/scripted_graph/valid_pipeline",
     "fuzz/corpus/serialized_graph/valid_graph",
+    "fuzz/corpus/p0_state_roundtrip/valid_tree",
+    "fuzz/corpus/p0_state_roundtrip/dispatch_application_tree",
+    "fuzz/corpus/p1_slice_lookup/shared_path",
+    "fuzz/corpus/p1_slice_lookup/types_and_cycle",
+    "fuzz/corpus/p2_render_exports/valid_graph",
 ]
 precedence = "override"
 SPDX-FileCopyrightText = "Copyright (c) 2022-2026 Objectionary.com"

@@ -4,7 +4,7 @@
 #![no_main]
 
 #[path = "../../examples/support/fuzz_target.rs"]
-mod fuzz_target;
+pub mod fuzz_target;
 
 libfuzzer_sys::fuzz_target!(|input: &[u8]| {
     fuzz_target::scripted_graph(input);
