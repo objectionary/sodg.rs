@@ -32,5 +32,11 @@ jobs:
     timeout-minutes: 15
     runs-on: ubuntu-26.04
     steps:
-      - uses: actions/checkout@v7
-      - uses: g4s8/xcop-action@master
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Install xcop
+        run: gem install xcop -v 0.11.2 --no-document
+      - name: Lint XML files
+        run: |
+          for glob in '**/*.xml' '**/*.xsl' '**/*.xsd' '**/*.xhtml'; do
+            find . -name "${glob##*/}" -exec xcop --license=LICENSE.txt {} +
+          done
