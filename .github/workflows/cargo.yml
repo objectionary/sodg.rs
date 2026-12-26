@@ -10,6 +10,8 @@ name: cargo
   pull_request:
     branches:
       - master
+permissions:
+  contents: read
 concurrency:
   group: cargo-${{ github.ref }}
   cancel-in-progress: true
