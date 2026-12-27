@@ -204,6 +204,7 @@ struct Cell<const N: usize> {
     kind: Kind,
     attrs: Vec<Label>,
     data: Option<Hex>,
+    #[serde(deserialize_with = "serialization::deserialize_lambda")]
     lambda: Option<String>,
     #[serde(deserialize_with = "serialization::deserialize_edges")]
     edges: micromap::Map<Label, usize, N>,

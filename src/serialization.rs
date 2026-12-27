@@ -51,6 +51,13 @@ pub fn deserialize_cells<'de, D: Deserializer<'de>, const N: usize>(
     Ok(cells)
 }
 
+// Borrow the name, to check its length against the input before allocating memory.
+pub fn deserialize_lambda<'de, D: Deserializer<'de>>(
+    deserializer: D,
+) -> Result<Option<String>, D::Error> {
+    Ok(Option::<&'de str>::deserialize(deserializer)?.map(ToOwned::to_owned))
+}
+
 pub fn deserialize_edges<'de, D: Deserializer<'de>, const N: usize>(
     deserializer: D,
 ) -> Result<micromap::Map<Label, usize, N>, D::Error> {
@@ -104,7 +111,7 @@ impl<const N: usize> Sodg<N> {
             fs::read(path).with_context(|| format!("Can't read from {}", path.display()))?;
         let size = bytes.len();
         let (sodg, used): (Self, usize) =
-            bincode::serde::decode_from_slice(&bytes, bincode::config::legacy())
+            bincode::serde::borrow_decode_from_slice(&bytes, bincode::config::legacy())
                 .with_context(|| format!("Can't deserialize from {}", path.display()))?;
         if used != size {
             anyhow::bail!(
@@ -211,6 +218,26 @@ mod tests {
         // A sequence of key/value tuples has the same legacy bincode layout as a map.
         let bytes =
             bincode::serde::encode_to_vec(&(entries, 0_usize), bincode::config::legacy()).unwrap();
+        let tmp = TempDir::new().unwrap();
+        let file = tmp.path().join("invalid.sodg");
+        fs::write(&file, bytes).unwrap();
+        assert!(Sodg::<1>::load(&file).is_err());
+    }
+
+    #[rstest]
+    #[case(1)]
+    #[case(usize::MAX >> 1)]
+    #[case(usize::MAX)]
+    fn rejects_lambda_longer_than_file(#[case] len: usize) {
+        let cell = (
+            true,
+            Kind::Formation,
+            Vec::<Label>::new(),
+            None::<Hex>,
+            Some(len),
+        );
+        let bytes = bincode::serde::encode_to_vec(vec![(0_usize, cell)], bincode::config::legacy())
+            .unwrap();
         let tmp = TempDir::new().unwrap();
         let file = tmp.path().join("invalid.sodg");
         fs::write(&file, bytes).unwrap();
