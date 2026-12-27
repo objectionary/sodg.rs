@@ -122,6 +122,9 @@ impl<const N: usize> Sodg<N> {
     }
 
     fn ensure_cell_alive(&self, id: usize) -> Result<()> {
+        if id >= self.cells.capacity() {
+            bail!("Can't find c{id}");
+        }
         let cell = self
             .cells
             .get(id)
@@ -256,6 +259,17 @@ mod tests {
         assert!(result.is_err());
         let err = result.err().unwrap();
         let mentions_target = err.chain().any(|cause| cause.to_string().contains("c9"));
+        assert!(mentions_target, "{}", err);
+    }
+
+    #[test]
+    fn errors_when_absolute_jump_targets_outside_capacity() {
+        let mut g: Sodg<16> = Sodg::empty(2);
+        g.formation(&[]);
+        let result = g.find_with_closure(0, "ν2", |_v, _a| Ok(String::new()));
+        assert!(result.is_err());
+        let err = result.err().unwrap();
+        let mentions_target = err.chain().any(|cause| cause.to_string().contains("c2"));
         assert!(mentions_target, "{}", err);
     }
 
