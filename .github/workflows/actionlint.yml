@@ -14,13 +14,20 @@ name: actionlint
       - master
     paths:
       - '.github/**'
+permissions:
+  contents: read
 concurrency:
   group: actionlint-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   actionlint:
+    # The default github-pr-check reporter reads PR diffs and publishes checks.
+    permissions:
+      contents: read
+      pull-requests: read
+      checks: write
     timeout-minutes: 15
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7
-      - uses: reviewdog/action-actionlint@v1.85.1
+      - uses: reviewdog/action-actionlint@v1.85.3

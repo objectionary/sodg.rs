@@ -18,6 +18,8 @@ name: markdown-lint
       - '.github/workflows/markdown-lint.yml'
       - '!paper/**'
       - '!sandbox/**'
+permissions:
+  contents: read
 concurrency:
   group: markdown-lint-${{ github.ref }}
   cancel-in-progress: true
