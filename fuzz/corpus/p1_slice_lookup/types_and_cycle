@@ -1,0 +1,11 @@
+F η0 root alpha beta
+F η1 base x
+F η2 argument
+Δ η2 2A-00-FF
+λ η2 L_argument
+D η3 η1 x
+A η4 η3 x η2
+T η5
+P η0 alpha η4
+P η0 beta η5
+P η4 back η0

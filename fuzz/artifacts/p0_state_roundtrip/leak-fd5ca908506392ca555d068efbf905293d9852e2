@@ -1,0 +1,7 @@
+F η0 root branch
+F η1 shared leaf
+F η2 payload
+Δ η2 2A-00-FF-41
+λ η2 L_payload
+P η1 leaf η2
+P η0 branch η1

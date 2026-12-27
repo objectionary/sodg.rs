@@ -84,7 +84,11 @@ impl<const N: usize> Sodg<N> {
             }
             if let Some(name) = &cell.lambda {
                 let mut lambda_node = XMLElement::new("lambda");
-                lambda_node.add_text(name.clone())?;
+                lambda_node.add_text(
+                    name.replace('&', "&amp;")
+                        .replace('<', "&lt;")
+                        .replace('>', "&gt;"),
+                )?;
                 c_node.add_child(lambda_node)?;
             }
             root.add_child(c_node)?;
