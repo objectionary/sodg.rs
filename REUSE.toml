@@ -24,10 +24,32 @@ path = [
     "**/Cargo.toml",
     "**/CNAME",
     "Cargo.lock",
+    "fuzz/Cargo.lock",
     "Cargo.toml",
     "README.md",
     "renovate.json",
 ]
 precedence = "override"
 SPDX-FileCopyrightText = "Copyright (c) 2025 Yegor Bugayenko"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = [
+    "fuzz/corpus/scripted_graph/bad_hex",
+    "fuzz/corpus/scripted_graph/duplicate_cell",
+    "fuzz/corpus/scripted_graph/empty_asset",
+    "fuzz/corpus/scripted_graph/unknown_command",
+    "fuzz/corpus/scripted_graph/valid_pipeline",
+    "fuzz/corpus/serialized_graph/valid_graph",
+    "fuzz/corpus/p0_state_roundtrip/valid_tree",
+    "fuzz/corpus/p0_state_roundtrip/dispatch_application_tree",
+    "fuzz/corpus/p1_slice_lookup/shared_path",
+    "fuzz/corpus/p1_slice_lookup/types_and_cycle",
+    "fuzz/corpus/p2_render_exports/valid_graph",
+    "fuzz/artifacts/p0_state_roundtrip/leak-fd5ca908506392ca555d068efbf905293d9852e2",
+    "fuzz/artifacts/p1_slice_lookup/leak-a20c96ff2352b8c358f9944621a9108a32cac4f5",
+    "fuzz/artifacts/p2_render_exports/leak-ec3d8d03ba92429949a9043a5c7da411e7f94243",
+]
+precedence = "override"
+SPDX-FileCopyrightText = "Copyright (c) 2022-2026 Objectionary.com"
 SPDX-License-Identifier = "MIT"

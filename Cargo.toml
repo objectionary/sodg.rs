@@ -49,6 +49,10 @@ harness = false
 name = "edge_index"
 harness = false
 
+[[example]]
+name = "fuzz_corpus_replay"
+test = true
+
 [lints.clippy]
 all = "warn"
 pedantic = "warn"
