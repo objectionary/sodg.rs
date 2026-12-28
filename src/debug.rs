@@ -4,6 +4,7 @@
 use std::fmt::{self, Debug, Display, Formatter};
 
 use anyhow::{Context as _, Result};
+use itertools::Itertools as _;
 
 use crate::{Kind, Sodg};
 
@@ -16,7 +17,7 @@ impl<const N: usize> Display for Sodg<N> {
 impl<const N: usize> Debug for Sodg<N> {
     fn fmt(&self, f: &mut Formatter) -> fmt::Result {
         let mut lines = vec![];
-        for (v, cell) in self.cells.iter() {
+        for (v, cell) in self.cells.iter().sorted_by_key(|(v, _)| *v) {
             if !cell.made {
                 continue;
             }
@@ -83,4 +84,16 @@ fn displays_itself() {
     g.formation(&[]);
     g.formation(&[]);
     assert_ne!("", format!("{g}"));
+}
+
+#[test]
+fn prints_clone_in_the_same_order() {
+    let mut g: Sodg<16> = Sodg::empty(37);
+    g.formation(&[]);
+    g.formation(&[]);
+    assert_eq!(
+        format!("{g:?}"),
+        format!("{:?}", g.clone()),
+        "Cells of a cloned graph are not printed in the same order"
+    );
 }
