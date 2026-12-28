@@ -189,6 +189,7 @@ pub struct Script {
 /// project, as a memory model for objects and dependencies between them.
 #[derive(Serialize, Deserialize)]
 pub struct Sodg<const N: usize> {
+    #[serde(deserialize_with = "serialization::deserialize_cells")]
     cells: emap::Map<Cell<N>>,
     /// The ID of the next cell to be made, which is one more than
     /// the largest ID of a made cell, so all cells are below it.
@@ -203,7 +204,9 @@ struct Cell<const N: usize> {
     kind: Kind,
     attrs: Vec<Label>,
     data: Option<Hex>,
+    #[serde(deserialize_with = "serialization::deserialize_lambda")]
     lambda: Option<String>,
+    #[serde(deserialize_with = "serialization::deserialize_edges")]
     edges: micromap::Map<Label, usize, N>,
 }
 
