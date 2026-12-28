@@ -208,7 +208,7 @@ struct Cell<const N: usize> {
 }
 
 #[cfg(test)]
-#[ctor::ctor]
+#[ctor::ctor(unsafe)]
 fn init() {
     use log::LevelFilter;
     use simple_logger::SimpleLogger;
